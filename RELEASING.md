@@ -80,3 +80,7 @@ hdiutil convert "$STAGE/rw.dmg" -format UDZO -imagekey zlib-level=9 -ov -o "dist
 README のダウンロードのリンクは常に最新のリリースを指すので、リリースごとに直す必要はありません。
 
 警告なしで開けるようにするには、Developer ID での署名と Apple の公証が必要で、有料（年額）の Apple Developer Program への登録がいります。
+
+## 0.1.1 の同梱依存の確認
+
+2026-12-26 に GitHub Advisory Database と PyPI を確認しました。Pillow 13.0.0 には [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) があり、修正版はまだ配布されていません。この勧告は `ImageMath` の整数除算・剰余に関するもので、アプリ・adapter・同梱原本は `ImageMath` を使用していません。固定版とハッシュは維持し、修正版の公開後に更新を確認します。撤回済みの重複勧告は別件として数えません。

@@ -11,9 +11,19 @@ DuckDuckGo で公開画像を検索し、一枚ずつ確認しながら元デー
 
 本アプリのご利用は自己責任でお願いします。
 
-## GitHub での公開とビルド
+## ダウンロードとインストール
 
-このリポジトリは DDG 専用の公開版です。まずソースコードを公開し、配布用 dmg は [RELEASING.md](RELEASING.md) の実機検証が済んだ後に GitHub Releases へ添付します。Mac App Store 向けではありません。現在は下の手順でビルドして使います。
+1. [GitHub Releases](https://github.com/sakamotty/PixHound/releases/latest) から `PixHound-arm64.dmg` をダウンロードします（Apple シリコンの Mac 用）。
+2. dmg を開き、`PixHound.app` を隣の「Applications」フォルダーへドラッグします。
+3. アプリケーションフォルダーから PixHound を開きます。
+
+アプリは ad hoc 署名で、Apple の公証を受けていません。初回に起動が止められた場合は、警告を閉じ、「システム設定 > プライバシーとセキュリティ」で PixHound の「このまま開く」を押し、確認画面で「開く」を選んでください。2回目からは通常どおり起動できます。Python・Pillow・Playwright はアプリに同梱しています。
+
+Intel 用の dmg は、Intel の Mac で動作確認が済むまで配布しません。配布手順と署名の詳細は [RELEASING.md](RELEASING.md) を参照してください。
+
+## 公開版について
+
+このリポジトリは DDG 専用の公開版です。ソースコードと dmg を GitHub で公開します。Mac App Store 向けではありません。
 
 Google と DuckDuckGo を使う非公開版 PixHoundPrivate から派生しています。公開版の Bundle ID は `local.PixHound.Public`、キャッシュは `~/Library/Caches/PixHound-Public` です。非公開版の設定・履歴・Chrome プロファイルを読み込まず、併用できます。違いと移植元は [FORK.md](FORK.md) を参照してください。
 
@@ -157,7 +167,7 @@ Xcode の UI テストで実アプリの設定、保存先確認、キャンセ�
 
 このテストはネット接続と Chrome を使います。専用のテスト用 Bundle ID でビルドするため、通常のアプリ設定や公開用 Bundle ID を変更しません。テスト用アプリは同梱の Python を使い、Chrome プロファイル・画像・実行記録は `/private/tmp/ImageCollector-public-live-check` に置き、通常のアプリの認証情報や画像をコピーしません。UI テストの記録は Xcode の `.xcresult` に残ります。通常の `scripts/test.sh` では実サイトへ検索しません。
 
-移植元では DuckDuckGo で一般画像・人物画像を実際に保存できたことを確認しています。公開版の配布用 dmg は、RELEASING.md の実機確認後に公開します。認証の自動解答や制限回避は実装していません。
+移植元では DuckDuckGo で一般画像・人物画像を実際に保存できたことを確認しています。配布用 dmg は RELEASING.md の手順で検証します。認証の自動解答や制限回避は実装していません。
 
 ## 重複判定と比較画面の再現テスト
 
