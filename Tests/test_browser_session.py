@@ -250,6 +250,31 @@ class ManualAuthenticationTests(unittest.TestCase):
         self.assertEqual(len(reviews), 2)
         self.assertEqual(self.modes(), [True, False, True, False])
 
+    def test_failed_headless_safesearch_is_not_reported_as_a_new_access_check(self):
+        from localization import JAPANESE
+        controller = self.adapter.headless_access
+        original = controller.original_safesearch
+        def safesearch(page, *args, **kwargs):
+            if self.session.headless and self.session.generation >= 2:
+                raise ValueError(JAPANESE['log.reason.duckduckgo_safesearch_unreadable'])
+            return original(page, *args, **kwargs)
+        controller.original_safesearch = safesearch
+        reviews = []
+        def respond(payload):
+            reviews.append(payload)
+            if len(reviews) == 1:
+                self.complete(payload)
+            else:
+                self.assertIn(bridge.text('review.resume_not_ready'), payload['question'])
+                self.assertNotIn(bridge.text('review.authentication_reappeared'), payload['question'])
+                self.adapter.answers.put({'id': payload['id'], 'action': 'stop'})
+        self.on_review = respond
+        with self.assertRaises(self.engine.StopRun):
+            self.prepare()
+        checks = [payload['diagnostic'] for event, payload in self.events if payload.get('diagnostic', {}).get('stage') == 'headless_resume']
+        self.assertEqual(checks[-1]['reason'], 'safesearch_unreadable')
+        self.assertEqual(self.modes(), [True, False, True, False])
+
     def test_owned_image_can_be_reviewed_and_saved_after_manual_confirmation(self):
         from PIL import Image, ImageDraw
         self.engine = bridge.load_engine()

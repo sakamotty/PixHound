@@ -1,5 +1,7 @@
 """Recognize visible DuckDuckGo access checks in the opt-in headless prototype."""
-from localization import JAPANESE
+import re
+from browser_session import SessionPage
+from localization import JAPANESE, text
 
 
 VISIBLE_ACCESS_CHECK_JS = r"""() => {
@@ -12,10 +14,16 @@ VISIBLE_ACCESS_CHECK_JS = r"""() => {
     return true;
   };
   // These are visible challenge tiles, never search-result tiles or hidden application state.
-  if (Array.from(document.querySelectorAll('.anomaly-modal__box[data-testid^="anomaly-modal-tile-"]')).some(visible)) return true;
+  const tiles = Array.from(document.querySelectorAll('.anomaly-modal__box[data-testid^="anomaly-modal-tile-"]')).filter(visible);
+  const inViewport = element => {
+    const box = element.getBoundingClientRect();
+    return visible(element) && box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth;
+  };
   const body = document.body?.innerText || '';
-  return body.includes('残念ながら、ボットもDuckDuckGoを使用しています。') &&
+  const notice = body.includes('残念ながら、ボットもDuckDuckGoを使用しています。') &&
     body.includes('この検索がボットにより行われていないことを確認するため、次のチャレンジを完了してください。');
+  return {visible_tiles: tiles.length, viewport_tiles: tiles.filter(inViewport).length, japanese_notice: notice,
+    result_tiles: document.querySelectorAll('figure:has(figcaption a[href])').length};
 }"""
 
 
@@ -28,51 +36,102 @@ class NotReady(Exception):
 
 
 class HeadlessSearch:
-    def __init__(self, engine):
+    def __init__(self, engine, emit=None):
         self.engine = engine
+        self.emit = emit
         self.original_check = engine.check_duckduckgo_access
         self.original_candidates = engine.duckduckgo_image_candidates
         self.original_prepare = engine.prepare_image_search
         self.original_safesearch = engine.duckduckgo_safesearch
+        self.original_page_check = engine.check_access
         self.searches = {}
         self.validating = False
+        self.last_readiness = None
 
-    def blocked(self, page):
+    def access_state(self, page):
         try:
             self.original_check(page)
         except self.engine.AccessBlocked:
-            return True
-        return bool(page.evaluate(VISIBLE_ACCESS_CHECK_JS))
+            try:
+                self.original_page_check(page)
+            except self.engine.AccessBlocked:
+                return {'reason': 'access_page'}
+            return {'reason': 'access_text'}
+        evidence = page.evaluate(VISIBLE_ACCESS_CHECK_JS)
+        reason = 'access_tiles' if evidence['visible_tiles'] else 'access_notice' if evidence['japanese_notice'] else 'ready'
+        return {'reason': reason, **evidence}
+
+    def blocked(self, page):
+        return self.access_state(page)['reason'] != 'ready'
+
+    def record(self, page, stage, reason, **details):
+        managed = isinstance(page, SessionPage)
+        mode = ('headless' if page.context.headless else 'visible') if managed else 'unmanaged'
+        diagnostic = {'kind': 'browser_resume', 'stage': stage, 'mode': mode, 'reason': reason,
+                      'generation': page.context.generation if managed else 0, **details}
+        self.last_readiness = diagnostic
+        if self.emit is not None:
+            try:
+                message = text('headless.check') % (text('headless.stage.' + stage),
+                          text('headless.mode.' + mode), text('headless.reason.' + reason))
+                self.emit('log', message=message, diagnostic=diagnostic)
+            except Exception:
+                pass  # Diagnostics must not change the validation or stop a search.
+        return reason == 'ready'
 
     def check(self, page):
-        if self.blocked(page):
+        state = self.access_state(page)
+        if state['reason'] != 'ready':
             if self.validating:
                 raise NotReady()
+            self.record(page, 'access_detected', **state)
             self.engine.ask(JAPANESE['review.question.authentication_duckduckgo'], page=page, authentication=True)
             # Restart through the original preparation/generator, never through stale locators.
             raise SearchRestart()
 
-    def ready(self, page):
+    def ready(self, page, stage='resume'):
         """The user's Continue is accepted only for the original query and SafeSearch."""
         if page not in self.searches:
-            return False
+            return self.record(page, stage, 'no_search')
         name, safesearch = self.searches[page]
+        details = {}
+        step = 'page'
         try:
-            if page.is_closed() or self.blocked(page):
-                return False
+            if page.is_closed():
+                return self.record(page, stage, 'page_closed')
+            state = self.access_state(page)
+            reason = state.pop('reason')
+            details.update(state)
+            if reason != 'ready':
+                return self.record(page, stage, reason, **details)
             expected = self.engine.urllib.parse.urlsplit(self.engine.duckduckgo_url(name, safesearch))
             actual = self.engine.urllib.parse.urlsplit(page.url)
             query = self.engine.urllib.parse.parse_qs(actual.query)
-            if actual.scheme != 'https' or actual.hostname != expected.hostname or query.get('q') != [name] \
-                    or query.get('ia') != ['images']:
-                return False
+            checks = {'scheme_matches': actual.scheme == 'https', 'host_matches': actual.hostname == expected.hostname,
+                      'query_matches': query.get('q') == [name], 'image_tab_matches': query.get('ia') == ['images']}
+            details.update(checks)
+            if not all(checks.values()):
+                return self.record(page, stage, 'url_mismatch', **details)
             self.validating = True
+            step = 'safesearch'
             self.original_safesearch(page, safesearch)
-            return True
+            return self.record(page, stage, 'ready', **details)
         except self.engine.StopRun:
             raise
-        except Exception:
-            return False
+        except NotReady:
+            return self.record(page, stage, 'access_during_validation', **details)
+        except Exception as error:
+            reason = 'page_error' if step == 'page' else 'safesearch_error'
+            if step == 'safesearch' and isinstance(error, ValueError):
+                if str(error) == JAPANESE['log.reason.duckduckgo_safesearch_unreadable']:
+                    reason = 'safesearch_unreadable'
+                else:
+                    parts = JAPANESE['log.reason.duckduckgo_safesearch_mismatch'].split('%s')
+                    if re.fullmatch(re.escape(parts[0]) + r'[^\n]*' + re.escape(parts[1]), str(error)):
+                        reason = 'safesearch_mismatch'
+            details['error_kind'] = ('value_error' if isinstance(error, ValueError) else
+                                     'timeout' if type(error).__name__ == 'TimeoutError' else 'other')
+            return self.record(page, stage, reason, **details)
         finally:
             self.validating = False
 
@@ -110,8 +169,8 @@ class HeadlessSearch:
                 raise
 
 
-def install(engine):
-    controller = HeadlessSearch(engine)
+def install(engine, emit=None):
+    controller = HeadlessSearch(engine, emit)
     engine.check_duckduckgo_access = controller.check
     engine.duckduckgo_image_candidates = controller.candidates
     engine.prepare_image_search = controller.prepare

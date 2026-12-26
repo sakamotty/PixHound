@@ -252,7 +252,7 @@ class Bridge:
         engine.ask = self.ask
         engine.show_review_image = self.show_image
         if self.headless:
-            self.headless_access = headless_search.install(engine)
+            self.headless_access = headless_search.install(engine, self.emit)
         original_process = engine.process_candidate
         original_cleanup = engine.remove_old_runs
         original_comparison = engine.comparison
@@ -930,20 +930,23 @@ class Bridge:
                 if authentication_session is not None:
                     if page.is_closed():
                         raise self.engine.StopRun(text("review.authentication_closed"))
-                    ready = self.headless_access.ready(page)
+                    ready = self.headless_access.ready(page, stage="visible_continue")
                     repeated = False
+                    resume_failed = False
                     if ready:
                         authentication_session.switch(True, page)
-                        ready = self.headless_access.ready(page)
+                        ready = self.headless_access.ready(page, stage="headless_resume")
                         if not ready:
+                            repeated = self.headless_access.last_readiness["reason"].startswith("access_")
+                            resume_failed = True
                             authentication_session.switch(False, page)
-                            repeated = True
                     if not ready:
                         request_id = uuid.uuid4().hex
                         payload["page_url"] = page.url
                         shown = self.shown(payload, id=request_id)
-                        shown["question"] += "\n\n" + text("review.authentication_reappeared" if repeated
-                                                             else "review.authentication_pending")
+                        hint = ("review.authentication_reappeared" if repeated else "review.resume_not_ready" if resume_failed
+                                else "review.authentication_pending")
+                        shown["question"] += "\n\n" + text(hint)
                         self.emit("review", **shown)
                         page.bring_to_front()
                         continue
