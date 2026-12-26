@@ -193,11 +193,12 @@ class SamePixelsFound(Exception):
 
 class Bridge:
     def __init__(self, engine, mode="person", emit=None, answers=None, related_pages=pagination.RELATED_PAGES_DEFAULT,
-                 headless=False):
+                 headless=False, hidden_browser=False):
         self.engine = engine
         self.mode = mode
         self.related_pages = related_pages
         self.headless = headless
+        self.hidden_browser = hidden_browser
         self.headless_access = None
         self.pixel_check = None
         self.emit = emit or self.write_event
@@ -225,6 +226,10 @@ class Bridge:
         self.closed_review_tabs = set()
         self.downloads = image_download.ImageDownloads(engine, self.activity, self.emit_download_event)
 
+    @property
+    def background_browser(self):
+        return self.headless or self.hidden_browser
+
     def activity(self, state, message, detail):
         self.emit("activity", state=state, message=message, detail=detail)
 
@@ -251,7 +256,7 @@ class Bridge:
         engine.duckduckgo_pair = duckduckgo_pair
         engine.ask = self.ask
         engine.show_review_image = self.show_image
-        if self.headless:
+        if self.background_browser:
             self.headless_access = headless_search.install(engine, self.emit)
         original_process = engine.process_candidate
         original_cleanup = engine.remove_old_runs
@@ -852,7 +857,7 @@ class Bridge:
     def ask(self, question, *, terminal=False, page=None, authentication=False):
         authentication_session = None
         if authentication:
-            if self.headless:
+            if self.background_browser:
                 if isinstance(page, SessionPage) and self.headless_access is not None \
                         and page in self.headless_access.searches:
                     if page.is_closed():
@@ -916,7 +921,7 @@ class Bridge:
             if action == "source":
                 source = page if authentication else self.source_page
                 if source is not None and not source.is_closed():
-                    if self.headless and not authentication:
+                    if self.background_browser and not authentication:
                         # This explicit user action may open a window; background searches never do.
                         self.engine.subprocess.run(["/usr/bin/open", self.engine.valid_url(source.url)], check=True)
                     else:
@@ -935,7 +940,8 @@ class Bridge:
                     resume_failed = False
                     if ready:
                         authentication_session.switch(True, page)
-                        ready = self.headless_access.ready(page, stage="headless_resume")
+                        stage = "hidden_resume" if self.hidden_browser else "headless_resume"
+                        ready = self.headless_access.ready(page, stage=stage)
                         if not ready:
                             repeated = self.headless_access.last_readiness["reason"].startswith("access_")
                             resume_failed = True
@@ -944,13 +950,18 @@ class Bridge:
                         request_id = uuid.uuid4().hex
                         payload["page_url"] = page.url
                         shown = self.shown(payload, id=request_id)
-                        hint = ("review.authentication_reappeared" if repeated else "review.resume_not_ready" if resume_failed
-                                else "review.authentication_pending")
+                        if repeated:
+                            hint = "review.hidden_authentication_reappeared" if self.hidden_browser else "review.authentication_reappeared"
+                        elif resume_failed:
+                            hint = "review.hidden_resume_not_ready" if self.hidden_browser else "review.resume_not_ready"
+                        else:
+                            hint = "review.authentication_pending"
                         shown["question"] += "\n\n" + text(hint)
                         self.emit("review", **shown)
                         page.bring_to_front()
                         continue
-                    self.emit("log", message=text("review.authentication_resumed"))
+                    self.emit("log", message=text("review.hidden_authentication_resumed" if self.hidden_browser
+                                                  else "review.authentication_resumed"))
                 return True
             if action == "exclude" and not authentication:
                 self.answered = self.keep_for_undo(payload, question)
@@ -966,8 +977,10 @@ def main(argv=None):
     if options.related_pages != -1 and options.related_pages < 1:
         parser.error(text("error.related_pages_invalid"))
     # Prototype opt-in. Normal launches retain their existing visible-browser behavior.
-    headless = os.environ.get("IMAGE_COLLECTOR_HEADLESS") == "1"
-    bridge = Bridge(load_engine(), options.mode, related_pages=options.related_pages, headless=headless).install()
+    hidden = os.environ.get("IMAGE_COLLECTOR_HIDDEN_BROWSER") == "1"
+    headless = not hidden and os.environ.get("IMAGE_COLLECTOR_HEADLESS") == "1"
+    bridge = Bridge(load_engine(), options.mode, related_pages=options.related_pages,
+                    headless=headless, hidden_browser=hidden).install()
 
     # A parent exit closes stdin. SIGINT wakes both network work and the review queue.
     def interrupted(signum, frame):
@@ -991,7 +1004,7 @@ def main(argv=None):
     output = LogStream(bridge.emit)
     code = 1
     try:
-        with dedicated_chrome_launch(headless=headless, manual_auth=headless), \
+        with dedicated_chrome_launch(headless=headless, manual_auth=headless, hidden=hidden), \
                 contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
             code = bridge.engine.main(arguments)
     except KeyboardInterrupt:

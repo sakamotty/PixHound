@@ -1,5 +1,6 @@
 """Keep engine page references stable while reopening its dedicated Chrome."""
 from localization import text
+from browser_visibility import BrowserVisibility
 
 
 class SessionPage:
@@ -101,3 +102,41 @@ class BrowserSession:
 
     def __getattr__(self, name):
         return getattr(self._context, name)
+
+
+class HiddenBrowserSession(BrowserSession):
+    """One headed browser process; show/hide without closing pages or restarting it."""
+    def __init__(self, launch, args, options):
+        self._context = launch(*args, **{**options, 'headless': False})
+        self._pages = []
+        self._timeout = None
+        self.headless = False
+        self.hidden = False
+        self.closed = False
+        self.generation = 0
+        try:
+            self.visibility = BrowserVisibility(self._context)
+            self.pid = self.visibility.pid
+            self.pages
+            self.visibility.request('hide')
+            self.hidden = True
+        except BaseException:
+            try:
+                self._context.close()
+            except Exception:
+                pass
+            raise
+
+    def new_page(self):
+        page = super().new_page()
+        if self.hidden:
+            self.visibility.request('hide')
+        return page
+
+    def switch(self, background, target):
+        if self.closed or target.context is not self or target.is_closed():
+            raise RuntimeError(text('review.authentication_closed'))
+        self.visibility.request('hide' if background else 'show')
+        self.hidden = background
+        if not background:
+            target.bring_to_front()

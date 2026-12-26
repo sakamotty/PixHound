@@ -161,6 +161,12 @@
 "headless.reason.safesearch_error" = "セーフサーチの検証処理でエラーが発生しました";
 "headless.reason.page_error" = "ページの読み取りでエラーが発生しました";
 "review.authentication_resumed" = "手動確認後の検索語とセーフサーチを確認しました。ブラウザーのウィンドウを閉じて検索を続けます。";
+"review.hidden_authentication_resumed" = "手動確認後の検索語とセーフサーチを確認しました。ブラウザーのウィンドウを隠して検索を続けます。";
+"review.hidden_authentication_reappeared" = "ウィンドウを隠した後、認証・アクセス確認が再び必要になりました。表示した Chrome で確認してください。解除できない場合は「終了」を選んでください。";
+"review.hidden_resume_not_ready" = "ウィンドウを隠した後の検索画面を確認できませんでした。ログの「ブラウザー再開確認」で理由を確認できます。表示した Chrome で元の検索語とセーフサーチを確かめ、続けられない場合は「終了」を選んでください。";
+"browser.visibility_failed" = "専用ブラウザーの表示・非表示を切り替えられなかったため停止しました。";
+"headless.mode.hidden" = "ウィンドウ非表示";
+"headless.stage.hidden_resume" = "ウィンドウを隠した後";
 "review.image_missing" = "確認する画像がありません";
 "review.general_instruction" = "検索した内容と一致し、";
 "review.general_evidence" = "掲載画像の対応";

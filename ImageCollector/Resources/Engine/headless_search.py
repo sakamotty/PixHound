@@ -1,6 +1,6 @@
 """Recognize visible DuckDuckGo access checks in the opt-in headless prototype."""
 import re
-from browser_session import SessionPage
+from browser_session import HiddenBrowserSession, SessionPage
 from localization import JAPANESE, text
 
 
@@ -67,6 +67,8 @@ class HeadlessSearch:
     def record(self, page, stage, reason, **details):
         managed = isinstance(page, SessionPage)
         mode = ('headless' if page.context.headless else 'visible') if managed else 'unmanaged'
+        if managed and isinstance(page.context, HiddenBrowserSession) and page.context.hidden:
+            mode = 'hidden'
         diagnostic = {'kind': 'browser_resume', 'stage': stage, 'mode': mode, 'reason': reason,
                       'generation': page.context.generation if managed else 0, **details}
         self.last_readiness = diagnostic
@@ -86,6 +88,8 @@ class HeadlessSearch:
                 raise NotReady()
             self.record(page, 'access_detected', **state)
             self.engine.ask(JAPANESE['review.question.authentication_duckduckgo'], page=page, authentication=True)
+            if isinstance(page, SessionPage) and isinstance(page.context, HiddenBrowserSession):
+                return True  # The same page is still alive; its locators and authenticated state remain valid.
             # Restart through the original preparation/generator, never through stale locators.
             raise SearchRestart()
 
@@ -159,7 +163,8 @@ class HeadlessSearch:
             except Exception:
                 # A challenge can appear after preparation, during the initial tile wait.
                 try:
-                    self.check(page)
+                    if self.check(page):
+                        continue  # A late tile timeout ended the generator before the manual check completed.
                 except SearchRestart:
                     continue
                 except self.engine.StopRun:

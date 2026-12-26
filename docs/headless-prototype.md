@@ -5,10 +5,10 @@
 
 ## 実装済み
 
-- `IMAGE_COLLECTOR_HEADLESS=1` を開発用の切り替えとして追加。未指定時の起動方法は維持。
-- adapter の専用 Chrome 起動ラッパーで `headless=True` と 1440×900 の viewport を指定し、最大化指定を外す。Chrome のサンドボックスは維持。
+- 現在の試作は `IMAGE_COLLECTOR_HIDDEN_BROWSER=1`。表示ありの Chrome を一度だけ起動し、通常は macOS の非表示機能で専用プロセスのウィンドウを隠す。未指定時の通常の起動方法は維持。
+- 旧試作の `IMAGE_COLLECTOR_HEADLESS=1` は比較用に残す。両方が指定された場合はウィンドウ非表示方式を優先し、Chrome は `headless=False` で起動する。1440×900 の viewport と Chrome のサンドボックスを維持する。
 - 画像確認・比較・保存・除外は既存のアプリ内処理を使用。
-- DuckDuckGo の認証・アクセス確認時だけ、同じ専用プロファイルでウィンドウを表示する。アプリの「認証後に続行」で元の検索語とセーフサーチを検証し、画面なしへ戻して検索を続ける。切り替え対象外のページでは説明を出して停止する。
+- DuckDuckGo の認証・アクセス確認時だけウィンドウを表示する。「認証後に続行」で元の検索語とセーフサーチを検証し、同じプロセス・同じページのまま再び隠して検索を続ける。切り替え対象外のページでは説明を出して停止する。
 - 「掲載元」操作をユーザーが選んだ場合だけ、既定のブラウザーで掲載元を開く。
 - upstream は変更していない。Chrome のインストール依存は残る。
 
@@ -37,8 +37,8 @@
 
 ## 再開時の作業
 
-1. 今回の環境では画面なしへ戻すと本物のアクセス確認用タイルが表示されることを確認した。表示ありのプロセスを保持してウィンドウだけ隠す構成などを検討し、検索→確認→保存が続くか検証する。サイト内部の判定条件は特定していない。
-2. プロセス再起動後に再認証が必要になるサイトへの対応を検討する。現在は再び表示してユーザーの判断を待つ。認証情報のエクスポート・コピーは実装していない。
+1. 新しい非表示方式の実サイト一般検索は1枚保存まで確認した。本物の認証画面をユーザーが手動で通過した後の非表示復帰・保存と、人物モードの実サイト検索を検証する。認証が出たらユーザーへ操作を依頼する。
+2. 起動直後のウィンドウ表示を測定・抑制する。現状は Chrome 起動後に PID を取得して隠すため、起動の一瞬も表示されないとは保証しない。認証情報のエクスポート・コピーは実装していない。
 3. macOS の UI テスト開始失敗を切り分ける。表示モードの切り替えは DuckDuckGo の検索画面が対象で、掲載サイトの認証に対する自動表示は未実装。本採用前には人物・一般、停止・再開・ページ送り、設定と画面文言を検証する。
 4. 今回の途中保存に対して、完了時の main マージ・push・通常アプリ更新・ブランチ削除を実行しない。
 
@@ -95,6 +95,23 @@
 - `scripts/test.sh` は原本 Python 122件、adapter Python 253件（14件スキップ）と全 Swift チェックが成功。表示を伴う手動確認テスト11件は別のオプトイン実行で通過済み。arm64 Release ビルド・署名検証・同梱 Python の import・ローカルパス混入検査も成功し、ビルド内の診断モジュールがソースと一致することを確認した。
 - 専用ブランチで途中保存し、通常アプリへの反映・main マージ・push は保留。実サイトのプロファイル・一時ログ・不要なビルド生成物は検証後に削除し、診断結果の要約とテストコードを残す。
 
+## ブラウザーを再起動せずウィンドウだけ隠す試作
+
+同日の次の作業。ユーザーの「再起動せずに隠す方式で進め、区切りで止める」という指示による途中保存。
+
+- `IMAGE_COLLECTOR_HIDDEN_BROWSER=1` と `HiddenBrowserSession` を追加。表示ありの Chrome を一度だけ起動し、CDP の `SystemInfo.getProcessInfo` からその接続の browser PID を取得する。macOS の `NSRunningApplication` の `hide` / `unhide` を使い、取得した専用 PID だけを表示・非表示にする。
+- ネイティブ側は正の PID、要求の種類、Bundle ID、実行ファイルのパスを確認してから操作する。Chrome 全体を名前で検索して隠す処理はない。対象を確かめられない場合や非表示に失敗した場合は停止する。
+- Chrome の PID・ページ・セッション Cookie・セッションストレージ・ページ内の JavaScript の状態を保持する。認証後もプロセスを再起動せず、検索ページを自動で読み直さない。候補生成の途中で確認が発生した場合も同じ generator を続け、初期タイル待機の例外で generator が終了していた場合だけ、同じ既知 URL の集合で生成を再開する。
+- 原本のセーフサーチと従来の検索語の検証、保存条件・人物判定・画像と掲載元の対応は維持。ログに「ウィンドウ非表示」「ウィンドウを隠した後」を追加した。旧 headless の比較実装・通常起動の動作は残し、非表示用の開発フラグを指定した場合だけ新方式になる。
+- 自作の実 Chrome ページで、表示→非表示を繰り返しても PID とページ参照が変わらず、メモリー・セッションストレージ・セッション Cookie が残ることを確認した。既存の別 Chrome インスタンスは PID と非表示状態だけを比較し、非表示状態が変わらないことを確認した。通常のタブ・プロファイル・認証情報は読み込んでいない。
+- `IMAGE_COLLECTOR_TEST_HIDDEN_BROWSER=1` の `test_hidden_browser.py` 13件が成功（実 Chrome の自作画面9件、境界/失敗時の単体テスト4件）。自作の確認操作後の候補取得・保存、未完了/古い回答/別の検索語やセーフサーチで進まないこと、途中の候補数・既知 URL・直前の判断の維持、遅れた初期タイル待機からの再開、終了・確認タブ閉じを検証した。自作画面テストの外部通信はすべて差し替えた。
+- 実サイトのエンジン単体チェックを一時プロファイル・一時保存先で1回実施。一般モード「Mount Fuji Wikimedia Commons」、DuckDuckGo moderate、両辺500px、候補12、保存上限1、ページ内追加0・関連0・プレビューなし。3840×2560 の JPEG を1枚保存し、保存データの SHA256 と記録が一致することを確認。終了コード0、中断・検索元エラーなし。
+- 実検索の開始時と画像確認時に専用 Chrome の PID と macOS の非表示状態を確認した。PID は1つで、実行引数に `--headless` / `--no-sandbox` はなく、画像確認時も非表示だった。今回は実サイトで認証は出ず、本物の認証を操作しての復帰確認は未実施。フロントエンドの UI テストも別途必要であり、今回の実サイト確認をアプリ画面全体の成功とは扱わない。
+- `scripts/test.sh` は原本 Python 122件、adapter Python 267件（23件スキップ）と全 Swift チェックが成功。上記の表示・非表示を伴う9件はオプトインの別実行で通過済み。arm64 Release ビルド・署名検証・同梱 Python の import・ローカルパス混入検査も成功。
+- 通常アプリの更新・main マージ・push は保留。検証で取得した画像・一時プロファイル・ログ・ビルド生成物は片付け、ソース worktree と専用ブランチを保持する。
+
+参考: [Apple の NSRunningApplication](https://developer.apple.com/documentation/appkit/nsrunningapplication) はアプリの1インスタンスを扱う API。状態の更新は run loop の進行を待つ必要があり、ヘルパーでも待ってから確認している。
+
 ## 再実行
 
 通常アプリの設定を使わず、既存のテスト用 Bundle ID のガードを維持する。
@@ -104,6 +121,7 @@
 ./scripts/test.sh
 IMAGE_COLLECTOR_TEST_CHROME_HEADLESS=1 build/PixHound.app/Contents/Resources/Python/bin/python3 -B -m unittest discover -s Tests -p test_browser_launch.py -v
 IMAGE_COLLECTOR_TEST_MANUAL_AUTH=1 build/PixHound.app/Contents/Resources/Python/bin/python3 -B -m unittest discover -s Tests -p test_browser_session.py -v
+IMAGE_COLLECTOR_TEST_HIDDEN_BROWSER=1 build/PixHound.app/Contents/Resources/Python/bin/python3 -B -m unittest discover -s Tests -p test_hidden_browser.py -v
 ./scripts/test-live.sh --prepare-manual-auth
 ./scripts/test-live.sh \
   -only-testing:ImageCollectorUITests/LiveSearchTests/testHeadlessLiveGeneralSearch \

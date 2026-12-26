@@ -127,6 +127,22 @@ class ChromeLaunchTests(unittest.TestCase):
                         args=['--start-maximized', '--mute-audio'], no_viewport=True)
             self.assertTrue(all(call[1]['args'] == ['--start-maximized', '--mute-audio'] for call in calls))
 
+    def test_hidden_window_mode_uses_headed_process_and_takes_priority_over_headless(self):
+        with self.fake_api() as (api, _, _, launch, calls):
+            with patch('browser_session.HiddenBrowserSession', return_value='hidden-session') as session:
+                with browser_launch.dedicated_chrome_launch(headless=True, manual_auth=True, hidden=True), api.sync_playwright() as playwright:
+                    result = playwright.chromium.launch_persistent_context('/tmp/profile', channel='chrome', headless=True,
+                        no_viewport=True, args=['--start-maximized', '--mute-audio'])
+                self.assertEqual(result, 'hidden-session')
+                self.assertIs(session.call_args.args[0], launch)
+                options = session.call_args.args[2]
+                self.assertFalse(options['headless'])
+                self.assertTrue(options['chromium_sandbox'])
+                self.assertFalse(options['no_viewport'])
+                self.assertEqual(options['viewport'], {'width': 1440, 'height': 900})
+                self.assertEqual(options['args'], ['--mute-audio'])
+                self.assertEqual(calls, [])
+
     def test_other_channels_and_explicit_executable_are_untouched(self):
         with self.fake_api() as (api, _, _, _, calls):
             with browser_launch.dedicated_chrome_launch(), api.sync_playwright() as playwright:

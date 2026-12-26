@@ -161,6 +161,12 @@
 "headless.reason.safesearch_error" = "An error occurred while validating SafeSearch";
 "headless.reason.page_error" = "An error occurred while reading the page";
 "review.authentication_resumed" = "The query and SafeSearch setting were checked after manual verification. Closing the browser window and continuing the search.";
+"review.hidden_authentication_resumed" = "The query and SafeSearch setting were checked after manual verification. Hiding the browser window and continuing the search.";
+"review.hidden_authentication_reappeared" = "Authentication or an access check is required again after hiding the window. Check the visible Chrome window. If you cannot complete the check, choose Stop.";
+"review.hidden_resume_not_ready" = "Couldn’t verify the search page after hiding the window. See Browser resume check in the log for the reason. Check the original query and SafeSearch in the visible Chrome window. If you cannot continue, choose Stop.";
+"browser.visibility_failed" = "Stopped because the dedicated browser could not be shown or hidden.";
+"headless.mode.hidden" = "Hidden window";
+"headless.stage.hidden_resume" = "After hiding the window";
 "review.image_missing" = "There’s no image to review";
 "review.general_instruction" = "If it matches what you searched for, ";
 "authentication.label" = "Verification or access check";
