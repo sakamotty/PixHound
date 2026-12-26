@@ -82,6 +82,23 @@ class ChromeLaunchTests(unittest.TestCase):
             self.assertTrue(all(call[1]['chromium_sandbox'] is True for call in calls))
             self.assertEqual(options['args'], ['--start-maximized', '--mute-audio'])
 
+    def test_headless_opt_in_overrides_upstream_visible_window_options(self):
+        with self.fake_api() as (api, _, _, _, calls):
+            options = {'channel': 'chrome', 'headless': False, 'no_viewport': True,
+                       'args': ['--start-maximized', '--mute-audio'], 'locale': 'ja-JP'}
+            with browser_launch.dedicated_chrome_launch(headless=True), api.sync_playwright() as playwright:
+                playwright.chromium.launch_persistent_context('/tmp/profile', **options)
+            launched = calls[0][1]
+            self.assertTrue(launched['headless'])
+            self.assertTrue(launched['chromium_sandbox'])
+            self.assertFalse(launched['no_viewport'])
+            self.assertEqual(launched['viewport'], {'width': 1440, 'height': 900})
+            self.assertEqual(launched['args'], ['--mute-audio'])
+            self.assertEqual(launched['locale'], 'ja-JP')
+            self.assertEqual(options['args'], ['--start-maximized', '--mute-audio'])
+            self.assertFalse(options['headless'])
+            self.assertTrue(options['no_viewport'])
+
     def test_missing_or_unusable_placement_keeps_first_launch_maximized(self):
         with tempfile.TemporaryDirectory() as directory, self.fake_api() as (api, _, _, _, calls):
             preferences = Path(directory) / 'Default' / 'Preferences'
@@ -167,6 +184,33 @@ class ChromeSandboxTests(unittest.TestCase):
                     self.assertTrue([line for line in owned if '--type=' not in line], 'dedicated Chrome process not found')
                     self.assertFalse([line for line in owned if '--no-sandbox' in line])
                     # On macOS a sandboxed renderer is started as a seatbelt client.
+                    self.assertTrue([line for line in owned if '--type=renderer' in line and '--seatbelt-client=' in line])
+                finally:
+                    context.close()
+
+
+@unittest.skipUnless(sys.platform == 'darwin' and os.environ.get('IMAGE_COLLECTOR_TEST_CHROME_HEADLESS') == '1',
+                     'opt-in headless Chrome check on macOS')
+class ChromeHeadlessTests(unittest.TestCase):
+    def test_real_chrome_has_headless_flag_desktop_layout_and_sandbox(self):
+        from playwright import sync_api
+        with tempfile.TemporaryDirectory() as directory, browser_launch.dedicated_chrome_launch(headless=True):
+            with sync_api.sync_playwright() as playwright:
+                context = playwright.chromium.launch_persistent_context(
+                    directory, channel='chrome', headless=False, no_viewport=True,
+                    args=['--start-maximized', '--mute-audio'])
+                try:
+                    page = context.pages[0]
+                    page.set_content('<button>Safe Search: Moderate</button>')
+                    self.assertEqual(page.viewport_size, {'width': 1440, 'height': 900})
+                    self.assertTrue(page.get_by_role('button', name='Safe Search: Moderate').is_visible())
+                    processes = subprocess.run(['/bin/ps', '-axww', '-o', 'command='],
+                                               capture_output=True, text=True, check=True).stdout.splitlines()
+                    owned = [line for line in processes if directory in line]
+                    browser = [line for line in owned if '--type=' not in line]
+                    self.assertTrue(browser, 'dedicated Chrome process not found')
+                    self.assertTrue(all('--headless' in line for line in browser))
+                    self.assertFalse([line for line in owned if '--no-sandbox' in line])
                     self.assertTrue([line for line in owned if '--type=renderer' in line and '--seatbelt-client=' in line])
                 finally:
                     context.close()

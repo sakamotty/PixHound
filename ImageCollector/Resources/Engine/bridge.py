@@ -190,10 +190,12 @@ class SamePixelsFound(Exception):
 
 
 class Bridge:
-    def __init__(self, engine, mode="person", emit=None, answers=None, related_pages=pagination.RELATED_PAGES_DEFAULT):
+    def __init__(self, engine, mode="person", emit=None, answers=None, related_pages=pagination.RELATED_PAGES_DEFAULT,
+                 headless=False):
         self.engine = engine
         self.mode = mode
         self.related_pages = related_pages
+        self.headless = headless
         self.pixel_check = None
         self.emit = emit or self.write_event
         self.answers = answers or queue.Queue()
@@ -844,6 +846,10 @@ class Bridge:
 
     def ask(self, question, *, terminal=False, page=None, authentication=False):
         if authentication:
+            if self.headless:
+                message = text("review.headless_authentication")
+                self.emit("error", message=message)
+                raise self.engine.StopRun(message)
             if page is None or page.is_closed():
                 raise self.engine.StopRun(text("review.authentication_closed"))
             page.bring_to_front()
@@ -883,7 +889,11 @@ class Bridge:
             if action == "source":
                 source = page if authentication else self.source_page
                 if source is not None and not source.is_closed():
-                    source.bring_to_front()
+                    if self.headless:
+                        # This explicit user action may open a window; background searches never do.
+                        self.engine.subprocess.run(["/usr/bin/open", self.engine.valid_url(source.url)], check=True)
+                    else:
+                        source.bring_to_front()
                 continue
             if action == "save" and not authentication:
                 self.replace_requested = answer.get("replace") is True
@@ -904,7 +914,9 @@ def main(argv=None):
     options, arguments = parser.parse_known_args(argv)
     if options.related_pages != -1 and options.related_pages < 1:
         parser.error(text("error.related_pages_invalid"))
-    bridge = Bridge(load_engine(), options.mode, related_pages=options.related_pages).install()
+    # Prototype opt-in. Normal launches retain their existing visible-browser behavior.
+    headless = os.environ.get("IMAGE_COLLECTOR_HEADLESS") == "1"
+    bridge = Bridge(load_engine(), options.mode, related_pages=options.related_pages, headless=headless).install()
 
     # A parent exit closes stdin. SIGINT wakes both network work and the review queue.
     def interrupted(signum, frame):
@@ -928,7 +940,7 @@ def main(argv=None):
     output = LogStream(bridge.emit)
     code = 1
     try:
-        with dedicated_chrome_launch(), contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+        with dedicated_chrome_launch(headless=headless), contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
             code = bridge.engine.main(arguments)
     except KeyboardInterrupt:
         bridge.emit("log", message=text("status.user_stopped"))

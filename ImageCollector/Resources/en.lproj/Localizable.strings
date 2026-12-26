@@ -135,6 +135,7 @@
 "general.source_og" = "Matches the source page’s main image";
 "general.source_mismatch" = "Couldn’t confirm the image matches one on the source page";
 "review.authentication_closed" = "The Chrome tab for verifying was closed";
+"review.headless_authentication" = "Stopped because authentication or an access check is required while running without a browser window. Run again with a visible Chrome window and complete the check manually.";
 "review.image_missing" = "There’s no image to review";
 "review.general_instruction" = "If it matches what you searched for, ";
 "authentication.label" = "Verification or access check";

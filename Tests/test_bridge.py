@@ -53,6 +53,30 @@ class BridgeTests(unittest.TestCase):
                     return engine.process_candidate(self.candidate, number, self.options, records if records is not None else [], reference.Page(), reference.Page(), self.work, self.output, rejected=rejected)
             return engine.process_candidate(self.candidate, number, self.options, records if records is not None else [], reference.Page(), reference.Page(), self.work, self.output, rejected=rejected)
 
+    def test_headless_authentication_stops_without_invisible_review_or_wait(self):
+        for mode in ('person', 'general'):
+            engine = bridge.load_engine()
+            events = []
+            answers = MagicMock()
+            adapter = bridge.Bridge(engine, mode, headless=True, answers=answers,
+                                    emit=lambda event, **payload: events.append((event, payload))).install()
+            page = MagicMock()
+            with self.assertRaises(engine.StopRun) as stopped:
+                adapter.ask('original access check', page=page, authentication=True)
+            self.assertEqual(str(stopped.exception), bridge.text('review.headless_authentication'))
+            self.assertEqual(events, [('error', {'message': bridge.text('review.headless_authentication')})])
+            page.bring_to_front.assert_not_called()
+            answers.get.assert_not_called()
+
+    def test_headless_image_reviews_can_still_save_in_both_modes(self):
+        for mode in ('person', 'general'):
+            engine, adapter = self.configured(mode, decide='save')
+            adapter.headless = True
+            result = self.process(engine)
+            self.assertEqual(result['status'], 'saved')
+            self.assertEqual(Path(result['path']).read_bytes(), reference.picture(600, 800))
+            self.assertTrue(any(kind == 'review' and not payload['authentication'] for kind, payload in self.events))
+
     def test_person_rules_are_original_functions(self):
         engine = bridge.load_engine()
         names = ("person_name_evidence", "person_presence", "photo_key", "same_article_link", "scan_existing", "similar_images", "target_folder", "save_exclusive", "page_image_candidates", "sibling_page_urls", "cleanup_chrome_cache")
@@ -675,6 +699,23 @@ class BridgeTests(unittest.TestCase):
         adapter.emit = emit
         self.assertTrue(adapter.ask("認証", page=page, authentication=True))
         page.bring_to_front.assert_called_once()
+
+    def test_headless_source_opens_only_on_request_and_keeps_review_pending(self):
+        engine, adapter = self.configured()
+        adapter.headless = True
+        adapter.images = ["/tmp/self-created-fixture.png"]
+        source = MagicMock(url="https://example.com/source")
+        source.is_closed.return_value = False
+        adapter.source_page = source
+        def emit(event, **payload):
+            adapter.answers.put({"id": "stale-review", "action": "source"})
+            adapter.answers.put({"id": payload["id"], "action": "source"})
+            adapter.answers.put({"id": payload["id"], "action": "exclude"})
+        adapter.emit = emit
+        with patch.object(engine.subprocess, 'run') as opened:
+            self.assertFalse(adapter.ask("確認"))
+        opened.assert_called_once_with(['/usr/bin/open', source.url], check=True)
+        source.bring_to_front.assert_not_called()
 
     def test_log_lines_are_valid_json_transport_data(self):
         events = []

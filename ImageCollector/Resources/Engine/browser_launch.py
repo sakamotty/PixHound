@@ -18,7 +18,7 @@ def has_saved_window_placement(profile):
 
 
 @contextmanager
-def dedicated_chrome_launch():
+def dedicated_chrome_launch(*, headless=False):
     if sys.platform != 'darwin':
         yield
         return
@@ -38,7 +38,13 @@ def dedicated_chrome_launch():
                     # Playwright adds --no-sandbox unless asked otherwise; this Chrome opens arbitrary sites.
                     options['chromium_sandbox'] = True
                     profile = args[0] if args else options.get('user_data_dir')
-                    if '--start-maximized' in options.get('args', []) and has_saved_window_placement(profile):
+                    if headless:
+                        options['headless'] = True
+                        # Keep responsive search controls and image tiles in a stable desktop layout.
+                        options['no_viewport'] = False
+                        options['viewport'] = {'width': 1440, 'height': 900}
+                        options['args'] = [arg for arg in options.get('args', []) if arg != '--start-maximized']
+                    elif '--start-maximized' in options.get('args', []) and has_saved_window_placement(profile):
                         options['args'] = [arg for arg in options['args'] if arg != '--start-maximized']
                 return original_launch(*args, **options)
 

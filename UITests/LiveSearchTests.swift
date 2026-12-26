@@ -5,7 +5,7 @@ import XCTest
 
 /// Opt-in app UI tests. The app must be built with the isolated test bundle ID.
 final class LiveSearchTests: XCTestCase {
-    let root = URL(fileURLWithPath: "/private/tmp/ImageCollector-public-live-check")
+    var root = URL(fileURLWithPath: "/private/tmp/ImageCollector-public-live-check")
 
     @MainActor
     private func capture(_ app: XCUIApplication, _ name: String) {
@@ -37,6 +37,16 @@ final class LiveSearchTests: XCTestCase {
     @MainActor
     func testLivePersonSearchWithDefaultDestination() throws {
         try runLiveSearch(mode: "人物", query: "Albert Einstein", useDefault: true)
+    }
+
+    @MainActor
+    func testHeadlessLiveGeneralSearch() throws {
+        try runLiveSearch(mode: "一般キーワード", query: "Mount Fuji Wikimedia Commons", useDefault: false, headless: true)
+    }
+
+    @MainActor
+    func testHeadlessLivePersonSearch() throws {
+        try runLiveSearch(mode: "人物", query: "Albert Einstein", useDefault: true, headless: true)
     }
 
     @MainActor
@@ -458,13 +468,17 @@ final class LiveSearchTests: XCTestCase {
     }
 
     @MainActor
-    private func runLiveSearch(mode: String, query: String, useDefault: Bool) throws {
+    private func runLiveSearch(mode: String, query: String, useDefault: Bool, headless: Bool = false) throws {
         continueAfterFailure = false
         let targetID = Bundle(for: Self.self).object(forInfoDictionaryKey: "ImageCollectorTestApplicationIdentifier") as? String
         guard targetID == "test.imagecollector.public.live" else {
             throw XCTSkip("Use scripts/test-live.sh to build an isolated test app; production preferences must not be changed")
         }
         let app = XCUIApplication()
+        if headless {
+            root = URL(fileURLWithPath: "/private/tmp/ImageCollector-public-headless-check")
+            app.launchEnvironment["IMAGE_COLLECTOR_HEADLESS"] = "1"
+        }
         app.launchEnvironment["IMAGE_COLLECTOR_CACHE"] = root.appendingPathComponent("cache").path
         app.launchArguments = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
         app.launch()
