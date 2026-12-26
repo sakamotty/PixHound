@@ -26,6 +26,7 @@ import log_text
 import review_text
 import same_pixels
 import image_download
+import headless_search
 
 BEGIN = "read -r -d '' task_code <<'PERSON_IMAGES_PYTHON' || true\n"
 END = "\nPERSON_IMAGES_PYTHON\n"
@@ -248,6 +249,8 @@ class Bridge:
         engine.duckduckgo_pair = duckduckgo_pair
         engine.ask = self.ask
         engine.show_review_image = self.show_image
+        if self.headless:
+            headless_search.install(engine)
         original_process = engine.process_candidate
         original_cleanup = engine.remove_old_runs
         original_comparison = engine.comparison
