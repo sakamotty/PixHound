@@ -21,7 +21,7 @@ import uuid
 from zoneinfo import ZoneInfo
 from localization import text
 from browser_launch import dedicated_chrome_launch
-from browser_session import SessionPage
+from browser_session import HiddenBrowserSession, SessionPage
 import pagination
 import log_text
 import review_text
@@ -854,7 +854,29 @@ class Bridge:
     def show_image(self, page, image_path, document_path):
         self.images.append(str(image_path.resolve()))
 
+    def _switch_authentication(self, session, background, page):
+        try:
+            session.switch(background, page)
+        except self.engine.StopRun:
+            raise
+        except Exception as error:
+            raise self.engine.StopRun(text('browser.visibility_failed')) from error
+
     def ask(self, question, *, terminal=False, page=None, authentication=False):
+        inspected_sessions = []
+        try:
+            return self._ask(question, terminal=terminal, page=page, authentication=authentication,
+                             inspected_sessions=inspected_sessions)
+        finally:
+            for session in inspected_sessions:
+                if not session.closed:
+                    try:
+                        session.set_hidden(True)
+                    except Exception as error:
+                        # Do not save a candidate or continue searching with an unmanaged visible window.
+                        raise self.engine.StopRun(text('browser.visibility_failed')) from error
+
+    def _ask(self, question, *, terminal=False, page=None, authentication=False, inspected_sessions):
         authentication_session = None
         if authentication:
             if self.background_browser:
@@ -863,7 +885,7 @@ class Bridge:
                     if page.is_closed():
                         raise self.engine.StopRun(text("review.authentication_closed"))
                     authentication_session = page.context
-                    authentication_session.switch(False, page)
+                    self._switch_authentication(authentication_session, False, page)
                 else:
                     message = text("review.headless_authentication")
                     self.emit("error", message=message)
@@ -922,8 +944,19 @@ class Bridge:
                 source = page if authentication else self.source_page
                 if source is not None and not source.is_closed():
                     if self.background_browser and not authentication:
-                        # This explicit user action may open a window; background searches never do.
-                        self.engine.subprocess.run(["/usr/bin/open", self.engine.valid_url(source.url)], check=True)
+                        try:
+                            if isinstance(source, SessionPage) and isinstance(source.context, HiddenBrowserSession):
+                                session = source.context
+                                if session not in inspected_sessions:
+                                    inspected_sessions.append(session)
+                                session.switch(False, source)
+                            else:
+                                self.engine.subprocess.run(["/usr/bin/open", self.engine.valid_url(source.url)],
+                                                           check=True, capture_output=True, timeout=10)
+                        except self.engine.StopRun:
+                            raise
+                        except Exception:
+                            self.emit('log', message=text('review.source_open_failed'))
                     else:
                         source.bring_to_front()
                 continue
@@ -939,13 +972,13 @@ class Bridge:
                     repeated = False
                     resume_failed = False
                     if ready:
-                        authentication_session.switch(True, page)
+                        self._switch_authentication(authentication_session, True, page)
                         stage = "hidden_resume" if self.hidden_browser else "headless_resume"
                         ready = self.headless_access.ready(page, stage=stage)
                         if not ready:
                             repeated = self.headless_access.last_readiness["reason"].startswith("access_")
                             resume_failed = True
-                            authentication_session.switch(False, page)
+                            self._switch_authentication(authentication_session, False, page)
                     if not ready:
                         request_id = uuid.uuid4().hex
                         payload["page_url"] = page.url

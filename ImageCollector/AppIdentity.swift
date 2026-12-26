@@ -17,6 +17,8 @@ enum AppIdentity {
             return URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
         }
         let directory = bundle.object(forInfoDictionaryKey: "ImageCollectorCacheDirectory") as? String ?? "ImageCollector-Public"
+        // Test builds embed an absolute temporary path so Finder launches stay isolated too.
+        if directory.hasPrefix("/") { return URL(fileURLWithPath: directory) }
         return home.appendingPathComponent("Library/Caches").appendingPathComponent(directory)
     }
 }

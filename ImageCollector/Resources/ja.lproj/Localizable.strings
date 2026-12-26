@@ -135,6 +135,7 @@
 "general.source_og" = "掲載ページの代表画像に対応";
 "general.source_mismatch" = "掲載ページの本文・代表画像と候補画像の対応を確認できません";
 "review.authentication_closed" = "認証するChromeのタブが閉じられました";
+"review.source_open_failed" = "掲載元を表示できませんでした。この画像の保存・除外は引き続き選べます。";
 "review.headless_authentication" = "画面なし実行中に認証・アクセス確認が必要になったため停止しました。Chrome のウィンドウを表示するモードで再実行し、手動で確認してください。";
 "review.authentication_pending" = "認証・アクセス確認を完了し、元の検索語とセーフサーチの画像検索結果が表示されていることを確認してから、もう一度「認証後に続行」を選んでください。";
 "review.authentication_reappeared" = "画面なしに戻した後、認証・アクセス確認が再び必要になりました。表示した Chrome で確認してください。解除できない場合は「終了」を選んでください。";

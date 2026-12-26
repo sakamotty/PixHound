@@ -9,7 +9,7 @@
 - 旧試作の `IMAGE_COLLECTOR_HEADLESS=1` は比較用に残す。両方が指定された場合はウィンドウ非表示方式を優先し、Chrome は `headless=False` で起動する。1440×900 の viewport と Chrome のサンドボックスを維持する。
 - 画像確認・比較・保存・除外は既存のアプリ内処理を使用。
 - DuckDuckGo の認証・アクセス確認時だけウィンドウを表示する。「認証後に続行」で元の検索語とセーフサーチを検証し、同じプロセス・同じページのまま再び隠して検索を続ける。切り替え対象外のページでは説明を出して停止する。
-- 「掲載元」操作をユーザーが選んだ場合だけ、既定のブラウザーで掲載元を開く。
+- 「掲載元」操作をユーザーが選ぶと、非表示方式では専用タブを一時表示し、回答後に隠す。旧 headless 比較方式では既定のブラウザーで開く。
 - upstream は変更していない。Chrome のインストール依存は残る。
 
 ## 初回の検証結果
@@ -146,9 +146,24 @@ IMAGE_COLLECTOR_TEST_MANUAL_AUTH=1 build/PixHound.app/Contents/Resources/Python/
 IMAGE_COLLECTOR_TEST_HIDDEN_BROWSER=1 build/PixHound.app/Contents/Resources/Python/bin/python3 -B -m unittest discover -s Tests -p test_hidden_browser.py -v
 build/PixHound.app/Contents/Resources/Python/bin/python3 -B Tests/browser_startup_probe.py
 ./scripts/test-live.sh --prepare-manual-auth
+# Run the launch-manual-auth.sh path printed by this command to enable the hidden-browser prototype.
+# Finder launches of the test app also use its embedded temporary cache, but keep visible mode.
 ./scripts/test-live.sh \
   -only-testing:ImageCollectorUITests/LiveSearchTests/testHeadlessLiveGeneralSearch \
   -only-testing:ImageCollectorUITests/LiveSearchTests/testHeadlessLivePersonSearch
 ```
 
 テスト用画像・プロファイル・実行記録・xcresult はコミットしていない。
+
+## Claude レビューの指摘修正
+
+- 手動検証用ビルドと通常の実サイト UI テスト用ビルドには、`APP_CACHE_DIRECTORY` として専用の一時パスを埋め込む。`AppIdentity` は絶対パスをそのまま使うため、Finder から起動して環境変数がなくても本番のキャッシュ・プロファイル・保存/除外記録には触れない。通常版の名前空間は変更していない。
+- `--prepare-manual-auth` は通常の UI テストとは別の既定ビルド先を使い、`launch-manual-auth.sh` を生成する。このランチャーで専用キャッシュと `IMAGE_COLLECTOR_HIDDEN_BROWSER=1` を渡す。起動前に Bundle ID と埋め込みキャッシュを照合し、同じビルド先を明示的に再利用して別のアプリに置き換えた場合も起動しない。Finder からの起動ではキャッシュは分離されるが、非表示フラグは未指定のため従来の表示モードになる。
+- 非表示モードの「掲載元」は OS の既定ブラウザーへの URL 配送を使わず、同じ専用プロセスの掲載元タブを一時表示する。保存・除外・終了・例外で確認を抜けると隠し直す。掲載元タブを閉じてもプロセスを隠せる。隠せない場合は保存へ進まず終了処理へ渡す。
+- 旧 headless 比較モードなどの外部ブラウザー起動失敗・タイムアウト・不正な遷移先はログで通知し、候補の確認を続ける。起動プロセスの出力は取り込み、エンジンのイベント出力へ混ぜない。
+- 英語の未完了案内に記載するボタン名を実際の `Continue After Verifying` に合わせた。
+- 再レビューで追加された認証時の表示切り替え失敗は、検索元エラーに落とさず `StopRun` として中断する。表示・非表示・再表示の各段階の失敗が、原本の `combined_candidates` でも検索元エラーに変わらず伝わることを自作のモックで検証した。
+- 全体検証: 原本 Python 122件、adapter Python 275件（23件スキップ）、全 Swift チェックが成功。`test_hidden_browser.py` はオプトインで13件成功し、実 Chrome の自作ページで認証確認後の掲載元表示→保存→同じ PID の再非表示まで確認した。旧比較方式の `test_browser_session.py` もオプトインで12件成功。外部サイトの認証は操作していない。
+- arm64 Release ビルド・署名・同梱 Python import・ローカルパス混入検査が成功。手動検証用アプリのビルド・専用 Bundle ID・埋め込みキャッシュの実解決・生成ランチャーの引数と照合処理も確認済み。ランチャーは自作アプリを使う3件のテストで、空白を含むパスと正しい設定の引き継ぎ、置き換わった ID/キャッシュ・消えたアプリの起動拒否を確認した。
+- Claude Code に読み取り専用で再レビューを2回依頼した。1回目で元の3件の解決と追加2件を確認し、追加分を修正・再検証した後の最終レビューでは、作業ツリー全体（新規ファイルを含む）に具体的な不具合・回帰の指摘は残らなかった。
+- 既知の起動時の短いウィンドウ表示、本物の手動認証後の復帰と GUI 一式の未検証は、この修正でも未解決。main への反映と通常アプリの更新は引き続き保留する。

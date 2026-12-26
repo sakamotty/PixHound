@@ -136,7 +136,8 @@
 "general.source_mismatch" = "Couldn’t confirm the image matches one on the source page";
 "review.authentication_closed" = "The Chrome tab for verifying was closed";
 "review.headless_authentication" = "Stopped because authentication or an access check is required while running without a browser window. Run again with a visible Chrome window and complete the check manually.";
-"review.authentication_pending" = "Complete the authentication or access check, make sure the image results show the original query and SafeSearch setting, then choose Continue After Verification again.";
+"review.authentication_pending" = "Complete the authentication or access check, make sure the image results show the original query and SafeSearch setting, then choose Continue After Verifying again.";
+"review.source_open_failed" = "Couldn’t open the source page. You can still save or skip this image.";
 "review.authentication_reappeared" = "Authentication or an access check is required again after returning to windowless mode. Check the visible Chrome window. If you cannot complete the check, choose Stop.";
 "review.resume_not_ready" = "Couldn’t verify the search page after returning to windowless mode. See Browser resume check in the log for the reason. Check the original query and SafeSearch in the visible Chrome window. If you cannot continue, choose Stop.";
 "headless.check" = "Browser resume check [%s · %s]: %s";

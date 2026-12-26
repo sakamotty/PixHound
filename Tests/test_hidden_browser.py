@@ -271,7 +271,7 @@ class HiddenBrowserTests(unittest.TestCase):
         self.assertEqual(str(stopped.exception), bridge.text('review.authentication_closed'))
         self.assertEqual(len(self.launches), 1)
 
-    def test_owned_image_is_saved_after_confirmation_while_window_is_hidden(self):
+    def test_owned_image_is_saved_after_confirmation_and_source_inspection_then_rehidden(self):
         from PIL import Image, ImageDraw
         self.configure_engine(mode='general')
         def respond(payload):
@@ -279,6 +279,7 @@ class HiddenBrowserTests(unittest.TestCase):
                 self.complete(payload)
             else:
                 self.assertTrue(self.session.visibility.request('status')['hidden'])
+                self.adapter.answers.put({'id': payload['id'], 'action': 'source'})
                 self.adapter.answers.put({'id': payload['id'], 'action': 'save'})
         self.on_review = respond
         self.prepare()
@@ -291,9 +292,12 @@ class HiddenBrowserTests(unittest.TestCase):
             work = Path(directory) / 'work'
             work.mkdir()
             options = SimpleNamespace(name='Owned test image', terminal=False, min_size=500)
-            with patch.object(self.engine, 'download', return_value=data.getvalue()):
+            with patch.object(self.engine, 'download', return_value=data.getvalue()), \
+                    patch.object(self.session, 'switch', wraps=self.session.switch) as switched:
                 result = self.engine.process_candidate(candidate, 1, options, [], self.session.new_page(),
                     self.session.new_page(), work, Path(directory) / 'images/collected_2026-12-26', rejected=[])
+            self.assertEqual(switched.call_count, 1)
+            self.assertIs(switched.call_args.args[0], False)
             self.assertEqual(result['status'], 'saved')
             self.assertEqual(Path(result['path']).read_bytes(), data.getvalue())
         self.assert_same_hidden_process()

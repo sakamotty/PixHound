@@ -714,8 +714,145 @@ class BridgeTests(unittest.TestCase):
         adapter.emit = emit
         with patch.object(engine.subprocess, 'run') as opened:
             self.assertFalse(adapter.ask("確認"))
-        opened.assert_called_once_with(['/usr/bin/open', source.url], check=True)
+        opened.assert_called_once_with(['/usr/bin/open', source.url], check=True, capture_output=True, timeout=10)
         source.bring_to_front.assert_not_called()
+
+    def test_source_open_failure_keeps_candidate_available_for_save(self):
+        import subprocess
+        failures = [subprocess.CalledProcessError(1, ['/usr/bin/open']),
+                    subprocess.TimeoutExpired(['/usr/bin/open'], 10), OSError('fixture open failure')]
+        for hidden in (False, True):
+            for failure in failures:
+                with self.subTest(hidden=hidden, failure=type(failure).__name__):
+                    engine, adapter = self.configured(decide='source')
+                    adapter.headless, adapter.hidden_browser = not hidden, hidden
+                    adapter.excluded_index = self.base / 'excluded.json'
+                    original_emit = adapter.emit
+                    def emit(event, **payload):
+                        original_emit(event, **payload)
+                        if event == 'review':
+                            adapter.answers.put({'id': payload['id'], 'action': 'save'})
+                    adapter.emit = emit
+                    source = MagicMock(url=self.candidate['page_url'])
+                    source.is_closed.return_value = False
+                    def detach(args, kwargs):
+                        return (*args[:3], source, *args[4:]), kwargs
+                    with patch.object(adapter, 'detach_review_tab', side_effect=detach), \
+                            patch.object(engine.subprocess, 'run', side_effect=failure):
+                        result = self.process(engine)
+                    self.assertEqual(result['status'], 'saved')
+                    self.assertEqual(Path(result['path']).read_bytes(), reference.picture(600, 800))
+                    Path(result['path']).unlink()
+                    self.assertFalse(adapter.excluded_index.exists())
+                    self.assertTrue(any(kind == 'log' and item['message'] == bridge.text('review.source_open_failed')
+                                        for kind, item in self.events))
+
+    def test_invalid_source_url_keeps_review_pending(self):
+        engine, adapter = self.configured(decide='source')
+        adapter.headless = True
+        adapter.images = ['/tmp/self-created-fixture.png']
+        source = MagicMock(url='file:///tmp/fixture.html')
+        source.is_closed.return_value = False
+        adapter.source_page = source
+        original_emit = adapter.emit
+        def emit(event, **payload):
+            original_emit(event, **payload)
+            if event == 'review':
+                adapter.answers.put({'id': payload['id'], 'action': 'save'})
+        adapter.emit = emit
+        with patch.object(engine.subprocess, 'run') as opened:
+            self.assertTrue(adapter.ask('fixture review'))
+        opened.assert_not_called()
+
+    def test_hidden_source_is_rehidden_on_decision_stop_or_closed_tab(self):
+        for decision in ('save', 'exclude', 'stop'):
+            for close_tab in (False, True):
+                with self.subTest(decision=decision, close_tab=close_tab):
+                    engine, adapter = self.configured()
+                    adapter.hidden_browser = True
+                    adapter.images = ['/tmp/self-created-fixture.png']
+                    session = MagicMock(spec=bridge.HiddenBrowserSession)
+                    session.closed = False
+                    raw = MagicMock()
+                    raw.is_closed.return_value = False
+                    source = bridge.SessionPage(session, raw)
+                    adapter.source_page = source
+                    def shown(*args):
+                        if close_tab:
+                            source.close()
+                    session.switch.side_effect = shown
+                    def emit(event, **payload):
+                        if event == 'review':
+                            adapter.answers.put({'id': 'stale', 'action': 'source'})
+                            adapter.answers.put({'id': payload['id'], 'action': 'source'})
+                            adapter.answers.put({'id': payload['id'], 'action': decision})
+                    adapter.emit = emit
+                    with patch.object(engine.subprocess, 'run') as opened:
+                        if decision == 'stop':
+                            with self.assertRaises(engine.StopRun):
+                                adapter.ask('fixture review')
+                        else:
+                            self.assertEqual(adapter.ask('fixture review'), decision == 'save')
+                    opened.assert_not_called()
+                    session.switch.assert_called_once_with(False, source)
+                    session.set_hidden.assert_called_once_with(True)
+
+    def test_hidden_source_visibility_failure_is_logged_and_rehide_failure_stops(self):
+        for hide_fails in (False, True):
+            engine, adapter = self.configured()
+            adapter.hidden_browser = True
+            adapter.images = ['/tmp/self-created-fixture.png']
+            session = MagicMock(spec=bridge.HiddenBrowserSession)
+            session.closed = False
+            session.switch.side_effect = RuntimeError('fixture show failure')
+            if hide_fails:
+                session.set_hidden.side_effect = RuntimeError('fixture hide failure')
+            raw = MagicMock()
+            raw.is_closed.return_value = False
+            adapter.source_page = bridge.SessionPage(session, raw)
+            def emit(event, **payload):
+                self.events.append((event, payload))
+                if event == 'review':
+                    adapter.answers.put({'id': payload['id'], 'action': 'source'})
+                    adapter.answers.put({'id': payload['id'], 'action': 'save'})
+            adapter.emit = emit
+            if hide_fails:
+                with self.assertRaises(engine.StopRun):
+                    adapter.ask('fixture review')
+            else:
+                self.assertTrue(adapter.ask('fixture review'))
+            self.assertTrue(any(kind == 'log' and item['message'] == bridge.text('review.source_open_failed')
+                                for kind, item in self.events))
+            session.set_hidden.assert_called_once_with(True)
+
+    def test_authentication_visibility_failures_stop_instead_of_becoming_source_errors(self):
+        for failure_at in (1, 2, 3):
+            with self.subTest(switch_number=failure_at):
+                engine = bridge.load_engine()
+                adapter = bridge.Bridge(engine, hidden_browser=True).install()
+                session = MagicMock(spec=bridge.HiddenBrowserSession)
+                session.closed = False
+                session.switch.side_effect = [None] * (failure_at - 1) + [RuntimeError('fixture visibility failure')]
+                raw = MagicMock()
+                raw.is_closed.return_value = False
+                raw.url = engine.duckduckgo_url('Owned fixture', 'moderate')
+                page = bridge.SessionPage(session, raw)
+                adapter.headless_access.searches[page] = ('Owned fixture', 'moderate')
+                adapter.headless_access.ready = MagicMock(side_effect=[True, failure_at != 3])
+                adapter.headless_access.last_readiness = {'reason': 'page_error'}
+                def emit(event, **payload):
+                    if event == 'review':
+                        adapter.answers.put({'id': payload['id'], 'action': 'continue'})
+                adapter.emit = emit
+                def candidates():
+                    adapter.ask('fixture authentication', authentication=True, page=page)
+                    yield self.candidate
+                errors = {}
+                with self.assertRaises(engine.StopRun) as stopped:
+                    list(engine.combined_candidates([('duckduckgo', candidates())], errors))
+                self.assertEqual(str(stopped.exception), bridge.text('browser.visibility_failed'))
+                self.assertEqual(errors, {})
+                self.assertEqual(session.switch.call_count, failure_at)
 
     def test_log_lines_are_valid_json_transport_data(self):
         events = []

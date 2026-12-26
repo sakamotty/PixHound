@@ -13,7 +13,11 @@ if [[ "${1:-}" == "--prepare-manual-auth" ]]; then
   task_cache="/private/tmp/ImageCollector-public-manual-auth-check/cache"
   task_seed_json='{"count": 1, "maximumCandidates": 12, "pageImages": 0, "siblingPages": 0, "openPreview": false, "parentDirectory": "/private/tmp/ImageCollector-public-manual-auth-check/images"}'
 fi
-task_derived="${IMAGE_COLLECTOR_UI_DERIVED_DATA:-${TMPDIR:-/tmp}/ImageCollector-Public-LiveUIBuild}"
+task_default_derived="${TMPDIR:-/tmp}/ImageCollector-Public-LiveUIBuild"
+if [[ "$task_action" == "build-for-testing" ]]; then
+  task_default_derived="${TMPDIR:-/tmp}/ImageCollector-Public-ManualAuthBuild"
+fi
+task_derived="${IMAGE_COLLECTOR_UI_DERIVED_DATA:-$task_default_derived}"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 export PYTHONDONTWRITEBYTECODE=1
 mkdir -p -- "$task_cache"
@@ -24,6 +28,13 @@ task_seed="$(printf '%s' "$task_seed_json" | xxd -p | tr -d '\n')"
 xcodebuild -project "$task_root/PixHound.xcodeproj" -scheme ImageCollectorUITests \
   -derivedDataPath "$task_derived" -destination "platform=macOS,arch=$(uname -m)" \
   -parallel-testing-enabled NO ONLY_ACTIVE_ARCH=YES \
-  APP_BUNDLE_IDENTIFIER="$task_bundle" 'APP_DISPLAY_NAME=Image Collector Test' \
   -skip-testing:ImageCollectorUITests/LiveSearchTests/testDeterministicDuplicateReview \
-  "$@" "$task_action"
+  "$@" -configuration Debug APP_BUNDLE_IDENTIFIER="$task_bundle" 'APP_DISPLAY_NAME=Image Collector Test' \
+  APP_CACHE_DIRECTORY="$task_cache" "$task_action"
+if [[ "$task_action" == "build-for-testing" ]]; then
+  # Run this launcher to opt into the current prototype; a Finder launch stays in visible mode.
+  task_app="$task_derived/Build/Products/Debug/Image Collector Test.app"
+  task_launcher="$task_derived/launch-manual-auth.sh"
+  /bin/bash "$task_root/scripts/write-manual-auth-launcher.sh" "$task_launcher" "$task_app" "$task_bundle" "$task_cache"
+  printf 'Launch the isolated hidden-browser prototype: %q\n' "$task_launcher"
+fi

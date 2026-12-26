@@ -136,7 +136,11 @@ class HiddenBrowserSession(BrowserSession):
     def switch(self, background, target):
         if self.closed or target.context is not self or target.is_closed():
             raise RuntimeError(text('review.authentication_closed'))
-        self.visibility.request('hide' if background else 'show')
-        self.hidden = background
+        self.set_hidden(background)
         if not background:
             target.bring_to_front()
+
+    def set_hidden(self, background):
+        # Hiding the process also works after the user closes the inspected source tab.
+        self.visibility.request('hide' if background else 'show')
+        self.hidden = background
