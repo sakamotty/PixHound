@@ -8,9 +8,9 @@ Search by a person’s name or general keywords, inspect each original image, an
 
 [**Download the DMG for Apple silicon**](https://github.com/sakamotty/PixHound/releases/latest/download/PixHound-arm64.dmg) · [Releases](https://github.com/sakamotty/PixHound/releases) · [Usage](#usage)
 
-<img src="docs/screenshots/review.png" alt="PixHound showing an original image with Save and Skip controls" width="960">
+<img src="docs/screenshots/en/review.png" alt="PixHound showing an original image with Save and Skip controls" width="960">
 
-*The screenshots show the Japanese interface with sample artwork created for documentation. The app also supports English; the instructions below use its English labels.*
+*The screenshots show the app’s English interface using sample artwork created for documentation.*
 
 ## Features
 
@@ -62,7 +62,7 @@ DuckDuckGo is the search source. Searching and reading source pages use a dedica
 <details>
 <summary>View the search screen</summary>
 
-<img src="docs/screenshots/search.png" alt="The search screen with Keyword mode selected and Sample images entered" width="960">
+<img src="docs/screenshots/en/search.png" alt="The search screen with Keyword mode selected and Sample images entered" width="960">
 
 </details>
 
@@ -72,7 +72,7 @@ DuckDuckGo is the search source. Searching and reading source pages use a dedica
 
 The initial location is `~/Pictures/search term`. You can change the parent folder in **Search Settings**. A location chosen for one search does not become the next search’s default.
 
-<img src="docs/screenshots/destination.png" alt="The dialog for checking or changing the save location before a search starts" width="640">
+<img src="docs/screenshots/en/destination.png" alt="The dialog for checking or changing the save location before a search starts" width="640">
 
 ### 3. Review each original image and choose Save or Skip
 
@@ -91,7 +91,7 @@ Images that meet your settings appear one at a time. **Save** saves the original
 
 Use **Compare Duplicates** to view a candidate alongside existing images. Tabs such as **Original** and **EXISTING 1** also let you inspect individual images at a larger size.
 
-<img src="docs/screenshots/comparison.png" alt="The comparison screen showing NEW and EXISTING images with their dimensions" width="960">
+<img src="docs/screenshots/en/comparison.png" alt="The comparison screen showing NEW and EXISTING images with their dimensions" width="960">
 
 If the candidate is at least as large as an existing image in both width and height, you can select **After saving, move same-size or smaller existing images (…) to the Trash**. This option is off by default. Existing images are moved to the Trash only after the new image has been saved successfully.
 
@@ -126,7 +126,7 @@ Open **Search Settings** at the lower left. Settings are retained across app lau
 <details>
 <summary>View the settings screen</summary>
 
-<img src="docs/screenshots/settings.png" alt="Search Settings with image dimensions, limits, page discovery, and save location options" width="650">
+<img src="docs/screenshots/en/settings.png" alt="Search Settings with image dimensions, limits, page discovery, and save location options" width="650">
 
 </details>
 
