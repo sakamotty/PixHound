@@ -1,7 +1,7 @@
 # 画面なし実行の試作・中断記録
 
 2026-12-26。ユーザーの「試作から進め、区切りで一度止める」という指示による途中保存。
-ブランチは `codex/headless-prototype`。main へのマージ、push、通常アプリの更新は行っていない。
+ブランチは `codex/headless-prototype`。main へのマージ・push、通常アプリの更新は保留。開発用ブランチの commit・push は後述のユーザーの明示指示に従って実施する。
 
 ## 実装済み
 
@@ -38,7 +38,7 @@
 ## 再開時の作業
 
 1. 新しい非表示方式の実サイト一般検索は1枚保存まで確認した。本物の認証画面をユーザーが手動で通過した後の非表示復帰・保存と、人物モードの実サイト検索を検証する。認証が出たらユーザーへ操作を依頼する。
-2. 起動直後のウィンドウ表示を測定・抑制する。現状は Chrome 起動後に PID を取得して隠すため、起動の一瞬も表示されないとは保証しない。認証情報のエクスポート・コピーは実装していない。
+2. 起動直後に約0.20〜0.23秒の表示状態を実測したため、この短い表示を抑制する。現状は Chrome 起動後に PID を取得して隠す。認証情報のエクスポート・コピーは実装していない。
 3. macOS の UI テスト開始失敗を切り分ける。表示モードの切り替えは DuckDuckGo の検索画面が対象で、掲載サイトの認証に対する自動表示は未実装。本採用前には人物・一般、停止・再開・ページ送り、設定と画面文言を検証する。
 4. 今回の途中保存に対して、完了時の main マージ・push・通常アプリ更新・ブランチ削除を実行しない。
 
@@ -112,6 +112,28 @@
 
 参考: [Apple の NSRunningApplication](https://developer.apple.com/documentation/appkit/nsrunningapplication) はアプリの1インスタンスを扱う API。状態の更新は run loop の進行を待つ必要があり、ヘルパーでも待ってから確認している。
 
+## 起動直後の表示と本物の認証後復帰の確認
+
+同日の次の検証。ユーザーから本物の認証が出たら手動操作するとの指示を受けた。
+
+- `Tests/BrowserStartupObserver.swift` と `Tests/browser_startup_probe.py` を追加。起動前から WindowServer の画面上ウィンドウ情報を走査し、専用 Chrome の PID が判明した後、その PID の表示状態だけを集計する。ウィンドウの題名・画面内容は記録しない。他プロセスの PID は集計結果へ出さず、観測用のメモリー内だけで扱う。
+- 10ms の待機を挟んで走査し、実際の最大サンプル間隔は約27〜30msだった。値は画面録画によるフレーム単位の測定ではなく、WindowServer の表示状態から求めた概算。
+
+| 起動回 | 最初に表示状態を検出してから隠れるまで | 終了時の表示状態 |
+| --- | ---: | --- |
+| 1 | 約229ms | WindowServer・macOS 非表示状態とも非表示 |
+| 2 | 約204ms | 同上 |
+| 3 | 約197ms | 同上 |
+
+- 現状の方式は起動直後の短い表示が残る。起動時に一瞬も表示されない状態とは扱わない。今回は確認が依頼範囲であり、起動処理を変える修正はしていない。
+- 一時プロファイル・一時保存先を使い、同じテスト用キャッシュを保持して一般・人物の実サイトエンジン確認を各1回行った。DuckDuckGo moderate、両辺500px、候補12、保存上限1、ページ内追加0・関連0・プレビューなし。一般「Mount Fuji Wikimedia Commons」は3840×2560、人物「Albert Einstein」は1280×1584の JPEG を各1枚保存した。SHA256・寸法・保存先を検証し、両方とも終了コード0・中断/検索元エラーなし。
+- 人物モードでは原本の macOS Vision による顔・人体の有無の検出も通過した。本人識別・保存画像との本人比較は追加していない。各検索内のブラウザー PID は1つで、検索開始時・画像確認時とも非表示だった。
+- DuckDuckGo の認証待ちは両方0回だった。本物の認証を手動で通過した後の復帰は、この検証では確認できていない。確認画面を出すための反復アクセスや条件操作は行っていない。
+- 人物検索の最初の掲載先1件で原本が「CAPTCHAまたはアクセス制限」を検出したが、掲載先のこの経路は従来どおり候補を除外し、手動確認へ回さなかった。その後、氏名と候補の対応を確認できない候補などを除外し、5件目の Wikipedia の候補が保存された。掲載先のアクセス制限検出を、ユーザーが操作できる本物の認証画面の確認成功とは扱わない。この未対応経路は引き続き制約として残る。
+- 製品側の Python/Swift は今回は変更していない。新規の観測器を Swift コンパイルして3回実行し、実サイト2検索を検証した。macOS arm64 Release ビルド・署名検証・同梱 Python の import・ローカルパス混入検査も成功。
+- ユーザーから追加で「開発用ブランチで作業中ならコミット・プッシュする」と明示指示を受けた。今回の観測用ソースと検証結果を専用ブランチへコミットし、同ブランチをリモートへ保存する。main への反映・通常アプリ更新は保留。
+- 検証用の画像・一時プロファイル・ログ・ビルド生成物は終了後に削除する。認証情報・Chrome プロファイル・画像や生の実行記録はコミットしない。
+
 ## 再実行
 
 通常アプリの設定を使わず、既存のテスト用 Bundle ID のガードを維持する。
@@ -122,6 +144,7 @@
 IMAGE_COLLECTOR_TEST_CHROME_HEADLESS=1 build/PixHound.app/Contents/Resources/Python/bin/python3 -B -m unittest discover -s Tests -p test_browser_launch.py -v
 IMAGE_COLLECTOR_TEST_MANUAL_AUTH=1 build/PixHound.app/Contents/Resources/Python/bin/python3 -B -m unittest discover -s Tests -p test_browser_session.py -v
 IMAGE_COLLECTOR_TEST_HIDDEN_BROWSER=1 build/PixHound.app/Contents/Resources/Python/bin/python3 -B -m unittest discover -s Tests -p test_hidden_browser.py -v
+build/PixHound.app/Contents/Resources/Python/bin/python3 -B Tests/browser_startup_probe.py
 ./scripts/test-live.sh --prepare-manual-auth
 ./scripts/test-live.sh \
   -only-testing:ImageCollectorUITests/LiveSearchTests/testHeadlessLiveGeneralSearch \
