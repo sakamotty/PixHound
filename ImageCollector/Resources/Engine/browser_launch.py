@@ -18,7 +18,7 @@ def has_saved_window_placement(profile):
 
 
 @contextmanager
-def dedicated_chrome_launch(*, headless=False):
+def dedicated_chrome_launch(*, headless=False, manual_auth=False):
     if sys.platform != 'darwin':
         yield
         return
@@ -46,6 +46,9 @@ def dedicated_chrome_launch(*, headless=False):
                         options['args'] = [arg for arg in options.get('args', []) if arg != '--start-maximized']
                     elif '--start-maximized' in options.get('args', []) and has_saved_window_placement(profile):
                         options['args'] = [arg for arg in options['args'] if arg != '--start-maximized']
+                    if headless and manual_auth:
+                        from browser_session import BrowserSession
+                        return BrowserSession(original_launch, args, options)
                 return original_launch(*args, **options)
 
             chromium.launch_persistent_context = launch

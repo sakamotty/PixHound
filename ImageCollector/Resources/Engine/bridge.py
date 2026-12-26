@@ -21,6 +21,7 @@ import uuid
 from zoneinfo import ZoneInfo
 from localization import text
 from browser_launch import dedicated_chrome_launch
+from browser_session import SessionPage
 import pagination
 import log_text
 import review_text
@@ -197,6 +198,7 @@ class Bridge:
         self.mode = mode
         self.related_pages = related_pages
         self.headless = headless
+        self.headless_access = None
         self.pixel_check = None
         self.emit = emit or self.write_event
         self.answers = answers or queue.Queue()
@@ -250,7 +252,7 @@ class Bridge:
         engine.ask = self.ask
         engine.show_review_image = self.show_image
         if self.headless:
-            headless_search.install(engine)
+            self.headless_access = headless_search.install(engine)
         original_process = engine.process_candidate
         original_cleanup = engine.remove_old_runs
         original_comparison = engine.comparison
@@ -848,11 +850,19 @@ class Bridge:
         self.images.append(str(image_path.resolve()))
 
     def ask(self, question, *, terminal=False, page=None, authentication=False):
+        authentication_session = None
         if authentication:
             if self.headless:
-                message = text("review.headless_authentication")
-                self.emit("error", message=message)
-                raise self.engine.StopRun(message)
+                if isinstance(page, SessionPage) and self.headless_access is not None \
+                        and page in self.headless_access.searches:
+                    if page.is_closed():
+                        raise self.engine.StopRun(text("review.authentication_closed"))
+                    authentication_session = page.context
+                    authentication_session.switch(False, page)
+                else:
+                    message = text("review.headless_authentication")
+                    self.emit("error", message=message)
+                    raise self.engine.StopRun(message)
             if page is None or page.is_closed():
                 raise self.engine.StopRun(text("review.authentication_closed"))
             page.bring_to_front()
@@ -877,7 +887,21 @@ class Bridge:
             self.refresh_review(payload)
         self.emit("review", **self.shown(payload, id=request_id))
         while True:
-            answer = self.answers.get()
+            if authentication_session is not None:
+                try:
+                    answer = self.answers.get(timeout=0.25)
+                except queue.Empty:
+                    if page.is_closed():
+                        raise self.engine.StopRun(text("review.authentication_closed"))
+                    try:
+                        page.wait_for_timeout(0)  # Pump browser close/navigation events while waiting for the user.
+                    except Exception:
+                        if page.is_closed():
+                            raise self.engine.StopRun(text("review.authentication_closed"))
+                        raise
+                    continue
+            else:
+                answer = self.answers.get()
             if answer.get("action") == "stop":
                 raise self.engine.StopRun(text("status.user_stopped"))
             if answer.get("action") == "undo":
@@ -892,7 +916,7 @@ class Bridge:
             if action == "source":
                 source = page if authentication else self.source_page
                 if source is not None and not source.is_closed():
-                    if self.headless:
+                    if self.headless and not authentication:
                         # This explicit user action may open a window; background searches never do.
                         self.engine.subprocess.run(["/usr/bin/open", self.engine.valid_url(source.url)], check=True)
                     else:
@@ -903,6 +927,27 @@ class Bridge:
                 self.answered = self.keep_for_undo(payload, question)
                 return True
             if authentication and action == "continue":
+                if authentication_session is not None:
+                    if page.is_closed():
+                        raise self.engine.StopRun(text("review.authentication_closed"))
+                    ready = self.headless_access.ready(page)
+                    repeated = False
+                    if ready:
+                        authentication_session.switch(True, page)
+                        ready = self.headless_access.ready(page)
+                        if not ready:
+                            authentication_session.switch(False, page)
+                            repeated = True
+                    if not ready:
+                        request_id = uuid.uuid4().hex
+                        payload["page_url"] = page.url
+                        shown = self.shown(payload, id=request_id)
+                        shown["question"] += "\n\n" + text("review.authentication_reappeared" if repeated
+                                                             else "review.authentication_pending")
+                        self.emit("review", **shown)
+                        page.bring_to_front()
+                        continue
+                    self.emit("log", message=text("review.authentication_resumed"))
                 return True
             if action == "exclude" and not authentication:
                 self.answered = self.keep_for_undo(payload, question)
@@ -943,7 +988,8 @@ def main(argv=None):
     output = LogStream(bridge.emit)
     code = 1
     try:
-        with dedicated_chrome_launch(headless=headless), contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+        with dedicated_chrome_launch(headless=headless, manual_auth=headless), \
+                contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
             code = bridge.engine.main(arguments)
     except KeyboardInterrupt:
         bridge.emit("log", message=text("status.user_stopped"))

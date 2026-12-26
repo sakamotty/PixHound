@@ -99,6 +99,17 @@ class ChromeLaunchTests(unittest.TestCase):
             self.assertFalse(options['headless'])
             self.assertTrue(options['no_viewport'])
 
+    def test_manual_auth_opt_in_wraps_only_its_dedicated_headless_context(self):
+        with self.fake_api() as (api, _, _, launch, calls):
+            with patch('browser_session.BrowserSession', return_value='session') as session:
+                with browser_launch.dedicated_chrome_launch(headless=True, manual_auth=True), api.sync_playwright() as playwright:
+                    self.assertEqual(playwright.chromium.launch_persistent_context('/tmp/profile', channel='chrome'), 'session')
+                self.assertIs(session.call_args.args[0], launch)
+                self.assertEqual(session.call_args.args[1], ('/tmp/profile',))
+                self.assertTrue(session.call_args.args[2]['headless'])
+                self.assertTrue(session.call_args.args[2]['chromium_sandbox'])
+                self.assertEqual(calls, [])
+
     def test_missing_or_unusable_placement_keeps_first_launch_maximized(self):
         with tempfile.TemporaryDirectory() as directory, self.fake_api() as (api, _, _, _, calls):
             preferences = Path(directory) / 'Default' / 'Preferences'

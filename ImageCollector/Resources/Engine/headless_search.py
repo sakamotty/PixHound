@@ -1,5 +1,5 @@
 """Recognize visible DuckDuckGo access checks in the opt-in headless prototype."""
-from localization import JAPANESE, text
+from localization import JAPANESE
 
 
 VISIBLE_ACCESS_CHECK_JS = r"""() => {
@@ -19,40 +19,100 @@ VISIBLE_ACCESS_CHECK_JS = r"""() => {
 }"""
 
 
-def install(engine):
-    """Keep the upstream candidate generator; stop on checks it could otherwise miss."""
-    original_check = engine.check_duckduckgo_access
-    original_candidates = engine.duckduckgo_image_candidates
+class SearchRestart(Exception):
+    """Unwind locators from the previous browser process after a manual confirmation."""
 
-    def stop(page):
-        # The headless bridge emits its localized error and raises StopRun, without awaiting input.
-        engine.ask(JAPANESE['review.question.authentication_duckduckgo'], page=page, authentication=True)
-        raise engine.StopRun(text('review.headless_authentication'))
 
-    def check(page):
+class NotReady(Exception):
+    pass
+
+
+class HeadlessSearch:
+    def __init__(self, engine):
+        self.engine = engine
+        self.original_check = engine.check_duckduckgo_access
+        self.original_candidates = engine.duckduckgo_image_candidates
+        self.original_prepare = engine.prepare_image_search
+        self.original_safesearch = engine.duckduckgo_safesearch
+        self.searches = {}
+        self.validating = False
+
+    def blocked(self, page):
         try:
-            original_check(page)
-        except engine.AccessBlocked:
-            stop(page)
-        if page.evaluate(VISIBLE_ACCESS_CHECK_JS):
-            stop(page)
+            self.original_check(page)
+        except self.engine.AccessBlocked:
+            return True
+        return bool(page.evaluate(VISIBLE_ACCESS_CHECK_JS))
 
-    def candidates(page, *args, **kwargs):
-        check(page)
+    def check(self, page):
+        if self.blocked(page):
+            if self.validating:
+                raise NotReady()
+            self.engine.ask(JAPANESE['review.question.authentication_duckduckgo'], page=page, authentication=True)
+            # Restart through the original preparation/generator, never through stale locators.
+            raise SearchRestart()
+
+    def ready(self, page):
+        """The user's Continue is accepted only for the original query and SafeSearch."""
+        if page not in self.searches:
+            return False
+        name, safesearch = self.searches[page]
         try:
-            yield from original_candidates(page, *args, **kwargs)
-        except engine.StopRun:
+            if page.is_closed() or self.blocked(page):
+                return False
+            expected = self.engine.urllib.parse.urlsplit(self.engine.duckduckgo_url(name, safesearch))
+            actual = self.engine.urllib.parse.urlsplit(page.url)
+            query = self.engine.urllib.parse.parse_qs(actual.query)
+            if actual.scheme != 'https' or actual.hostname != expected.hostname or query.get('q') != [name] \
+                    or query.get('ia') != ['images']:
+                return False
+            self.validating = True
+            self.original_safesearch(page, safesearch)
+            return True
+        except self.engine.StopRun:
             raise
         except Exception:
-            # A challenge can appear after SafeSearch was checked, during the initial tile wait.
-            # Recheck the rendered page before reporting the original timeout or selector error.
+            return False
+        finally:
+            self.validating = False
+
+    def prepare(self, page, source, name, *args, **kwargs):
+        if source == 'duckduckgo':
+            self.searches[page] = (name, kwargs.get('safesearch', 'off'))
+        while True:
             try:
-                check(page)
-            except engine.StopRun:
+                return self.original_prepare(page, source, name, *args, **kwargs)
+            except SearchRestart:
+                continue
+
+    def candidates(self, page, maximum, known_urls=None):
+        # Preserve the same seen set across process restarts, including when the caller omitted it.
+        seen = known_urls if known_urls is not None else set()
+        while True:
+            try:
+                self.check(page)
+                yield from self.original_candidates(page, maximum, seen)
+                return
+            except SearchRestart:
+                continue
+            except self.engine.StopRun:
                 raise
             except Exception:
-                pass
-            raise
+                # A challenge can appear after preparation, during the initial tile wait.
+                try:
+                    self.check(page)
+                except SearchRestart:
+                    continue
+                except self.engine.StopRun:
+                    raise
+                except Exception:
+                    pass
+                raise
 
-    engine.check_duckduckgo_access = check
-    engine.duckduckgo_image_candidates = candidates
+
+def install(engine):
+    controller = HeadlessSearch(engine)
+    engine.check_duckduckgo_access = controller.check
+    engine.duckduckgo_image_candidates = controller.candidates
+    engine.prepare_image_search = controller.prepare
+    return controller
