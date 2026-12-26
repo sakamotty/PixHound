@@ -14,6 +14,12 @@ rm -rf -- "$task_root/build/${task_name}.app"
 ditto "$task_derived/Build/Products/Release/${task_name}.app" "$task_root/build/${task_name}.app"
 xattr -cr "$task_root/build/${task_name}.app"
 codesign --verify --deep --strict "$task_root/build/${task_name}.app"
+# The app is distributed: it must not carry this Mac's user name or folders (debug info records them).
+task_leaks="$(find "$task_root/build/${task_name}.app" -type f -exec grep -laF -e "$HOME/" -e "$task_root/" {} + || true)"
+if [[ -n "$task_leaks" ]]; then
+  printf 'Local paths found in the built app:\n%s\n' "$task_leaks" >&2
+  exit 1
+fi
 if [[ "$task_arch" == "$(uname -m)" ]]; then
   "$task_root/build/${task_name}.app/Contents/Resources/Python/bin/python3" -E -s -B -c 'import PIL.Image, greenlet, playwright.sync_api'
 fi
