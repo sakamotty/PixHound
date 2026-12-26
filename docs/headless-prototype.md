@@ -37,7 +37,7 @@
 
 ## 再開時の作業
 
-1. 実サイトでユーザーがアクセス確認を手動で完了した後に、画面なしへ戻って検索→確認→保存が続くことを検証する。本物の CAPTCHA はユーザーが操作する。
+1. 画面なしへ戻した後の再開チェックの不成立理由を区別して記録する。アクセス確認の検出、検索語/URL、セーフサーチ表示、読み込み/ページ終了のどれかを切り分ける。現状の「再び認証が必要」表示だけでは理由を断定できない。
 2. プロセス再起動後に再認証が必要になるサイトへの対応を検討する。現在は再び表示してユーザーの判断を待つ。認証情報のエクスポート・コピーは実装していない。
 3. macOS の UI テスト開始失敗を切り分ける。表示モードの切り替えは DuckDuckGo の検索画面が対象で、掲載サイトの認証に対する自動表示は未実装。本採用前には人物・一般、停止・再開・ページ送り、設定と画面文言を検証する。
 4. 今回の途中保存に対して、完了時の main マージ・push・通常アプリ更新・ブランチ削除を実行しない。
@@ -57,6 +57,19 @@
 - `scripts/test.sh`: 原本 Python 122件、adapter Python 247件（13件スキップ）、全 Swift チェックが成功。表示を伴う上記10件はオプトインの別実行で通過済み。arm64 Release ビルド・署名検証・同梱 Python の import・ローカルパス混入検査も成功し、新規モジュールがビルド成果物に含まれることを確認した。
 - 通常アプリは更新していない。main へのマージ・push は保留。自作画像・プロファイル・一時ログ・不要なビルド成果物は片付ける。再開用のソース worktree と専用ブランチは保持する。
 
+## ユーザー立ち会いの実サイト検証
+
+同日の次の検証。ユーザーから「認証画面は自分で操作する」との指示を受けて開始し、以下を区切りに停止。
+
+- `scripts/test-live.sh --prepare-manual-auth` を追加。通常の自動 UI テストの動作は維持し、この指定時だけ `test.imagecollector.public.manual-auth` の専用アプリを `build-for-testing` で準備する。設定・親保存先・キャッシュを手動検証用の一時領域へ分離した。
+- 専用アプリのテストビルド・Bundle ID・署名と追加モジュールの組み込みを確認した。画面操作ツールが長時間応答せず期限切れになり、アプリ画面の操作を進められなかった。検索を開始していない専用アプリだけを終了した。通常アプリは変更していない。
+- フロントエンドを含む検証は未完了として分離し、ビルドしたアプリに同梱された Python/adapter を直接起動した。一時プロファイル・一時保存先、一般モード、検索語「Mount Fuji Wikimedia Commons」、DuckDuckGo moderate、両辺500px、保存上限1、候補12、ページ内追加0・関連0・プレビューなし。
+- エンジンから認証待ちイベントが届いたため専用 Chrome を表示した。ユーザー提供の画面には DuckDuckGo ブラウザーの宣伝と、その背後に富士山の画像検索結果が表示されていた。ユーザーから、一瞬 Cookie に関する案内が表示されたが消え、認証らしい画面はなかったとの報告があった。本物の CAPTCHA をユーザーが解いた状態とは扱わない。
+- ユーザーの報告を受けて続行を1回実行した。表示モードの検索語・セーフサーチは確認できたが、画面なしへの復帰後の再開チェックが不成立となり、認証待ちイベントが再び届いた。この分岐は `ready()` の結果をまとめて扱っているため、サイトが再認証を要求したのか、ほかの再開条件を満たさなかったのかは現時点で断定しない。
+- 同じ切り替えを繰り返さず、2回目の確認待ちで停止を指示した。終了記録を確認し、保存0・除外0、途中終了として正常に片付いた。実サイトの検索→確認→保存の成功は引き続き未確認。
+- 実行中に Cookie を明示的に削除する処理はない。終了時に消すのは `Default/Cache` と `Default/Code Cache`。ただし、テストは通常アプリとは別の新しい一時プロファイルで行い、Chrome 再起動でセッション Cookie が維持されない場合がある。テスト終了後の一時プロファイル削除とは区別する。
+- 今回の実装変更は手動検証用ビルドモードのみ。`bash -n`、差分の空白チェック、専用アプリの macOS テストビルドと署名検証が成功。認証・検索処理の Python/Swift は変更していない。テスト用設定・プロファイル・一時ログ・ビルド生成物を削除し、専用ブランチと再開記録を保持する。
+
 ## 再実行
 
 通常アプリの設定を使わず、既存のテスト用 Bundle ID のガードを維持する。
@@ -66,6 +79,7 @@
 ./scripts/test.sh
 IMAGE_COLLECTOR_TEST_CHROME_HEADLESS=1 build/PixHound.app/Contents/Resources/Python/bin/python3 -B -m unittest discover -s Tests -p test_browser_launch.py -v
 IMAGE_COLLECTOR_TEST_MANUAL_AUTH=1 build/PixHound.app/Contents/Resources/Python/bin/python3 -B -m unittest discover -s Tests -p test_browser_session.py -v
+./scripts/test-live.sh --prepare-manual-auth
 ./scripts/test-live.sh \
   -only-testing:ImageCollectorUITests/LiveSearchTests/testHeadlessLiveGeneralSearch \
   -only-testing:ImageCollectorUITests/LiveSearchTests/testHeadlessLivePersonSearch
