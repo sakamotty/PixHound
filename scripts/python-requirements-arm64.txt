@@ -1,0 +1,4 @@
+# Installed into the embedded runtime with --require-hashes (arm64 wheels).
+pillow==13.0.0 --hash=sha256:d9b0a2bee3f3e03e9f29057aedb807dbf1e1d96ee1b9d0f422d9db6c8583271d
+playwright==1.65.3 --hash=sha256:eace3b4f17ff65d44c2460b1abdbc01e8722b0680527ef6c0055ef2175b8947e
+greenlet==3.5.6 --hash=sha256:8cddea1b8339451c2fb3388e138347b6126744f33b611bdb55b7357361cfef46

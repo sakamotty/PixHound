@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF8C4E"/>
+      <stop offset="1" stop-color="#EA5222"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.28" cy="0.18" r="0.75">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF8EF"/>
+      <stop offset="1" stop-color="#FBE6D0"/>
+    </linearGradient>
+    <linearGradient id="ear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E9AE7D"/>
+      <stop offset="1" stop-color="#D88C55"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9AD8FF"/>
+      <stop offset="1" stop-color="#5DB3EE"/>
+    </linearGradient>
+    <clipPath id="body"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+    <clipPath id="photoIn"><rect x="68.4" y="49.4" width="25.2" height="17.6"/></clipPath>
+  </defs>
+
+  <!-- 本体の影 -->
+  <rect x="100" y="112" width="824" height="824" rx="185" fill="#000000" fill-opacity="0.22"/>
+  <rect x="100" y="104" width="824" height="824" rx="185" fill="#000000" fill-opacity="0.12"/>
+
+  <g clip-path="url(#body)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#bg)"/>
+    <rect x="100" y="100" width="824" height="824" fill="url(#glow)"/>
+
+    <!-- 以下は本体内の 100 単位座標 -->
+    <g transform="translate(100 100) scale(8.24)"><g transform="translate(-7.5 -10) scale(1.06)">
+      <!-- 頭の影 -->
+      <path transform="translate(1.6 1.8)" fill="#B8401A" fill-opacity="0.35"
+        d="M24 34 C28 22 44 17 55 22 C60 24 63 28 66 31 L82 38 C88 40.5 90 46 87 50 C85 53 80 54 76 54 L66 55 C63 61 57 65 50 66 C46 70 45 78 46 88 L46 125 L14 125 C15 80 17 50 24 34 Z"/>
+      <!-- くわえた写真 -->
+      <g transform="translate(-1 2.4) rotate(-10 81 58)">
+        <rect x="66.6" y="48.8" width="30" height="24" rx="1.8" fill="#000000" fill-opacity="0.18" transform="translate(0.8 1.4)"/>
+        <rect x="66" y="47.6" width="30" height="24" rx="1.8" fill="#FFFFFF"/>
+        <g clip-path="url(#photoIn)" transform="translate(0 0)">
+          <rect x="68.4" y="49.4" width="25.2" height="17.6" fill="url(#sky)"/>
+          <circle cx="88.4" cy="53.6" r="2.6" fill="#FFD54A"/>
+          <path d="M68.4 67 L76.6 57.4 L81.4 62.2 L85 58.6 L93.6 67 Z" fill="#5CBF84"/>
+          <path d="M68.4 67 L73.6 62 L78.8 67 Z" fill="#2F8F5B"/>
+          <path d="M80 67 L86.6 61.6 L93.6 67 Z" fill="#2F8F5B"/>
+        </g>
+      </g>
+      <!-- 頭 -->
+      <path fill="url(#fur)"
+        d="M24 34 C28 22 44 17 55 22 C60 24 63 28 66 31 L82 38 C88 40.5 90 46 87 50 C85 53 80 54 76 54 L66 55 C63 61 57 65 50 66 C46 70 45 78 46 88 L46 125 L14 125 C15 80 17 50 24 34 Z"/>
+
+      <!-- 耳 -->
+      <path fill="url(#ear)"
+        d="M34 30 C22 34 17 52 20 66 C22 74 30 76 34 70 C38 62 42 48 42 36 C41 31 38 29 34 30 Z"/>
+
+      <!-- 目 -->
+
+      <ellipse cx="58.2" cy="33.6" rx="2.3" ry="2.7" fill="#3A1A0E"/>
+
+      <!-- 鼻 -->
+      <path fill="#3A1A0E" d="M83.2 41.6 C85.6 41 88.4 42.2 88.6 44.8 C88.8 47.2 86.6 48.4 84.6 47.8 C82.6 47.2 81.6 45.6 81.8 43.8 C81.9 42.8 82.4 41.9 83.2 41.6 Z"/>
+
+
+
+      <!-- 写真を挟む下あご -->
+      <path fill="url(#fur)" d="M63.5 55.2 C68.5 57.6 74 58.4 79.2 57.4 C79 60 75.4 61.9 70 62.2 C66.4 62.4 63 61.2 60.6 59.4 Z"/>
+
+
+    </g></g>
+  </g>
+</svg>

@@ -1,0 +1,15 @@
+// Change this value to rename the app. Source and module names stay neutral.
+APP_DISPLAY_NAME = PixHound
+
+// Permanent identifier. Keep it unchanged so settings and the app's identity carry over.
+APP_BUNDLE_IDENTIFIER = local.PixHound.Public
+APP_BUNDLE_IDENTIFIER_STATUS = final
+
+// Public edition namespace. Keep separate from the private edition and stable across branding changes.
+APP_CACHE_DIRECTORY = PixHound-Public
+
+PRODUCT_NAME = $(APP_DISPLAY_NAME)
+PRODUCT_MODULE_NAME = ImageCollector
+PRODUCT_BUNDLE_IDENTIFIER = $(APP_BUNDLE_IDENTIFIER)
+INFOPLIST_FILE = ImageCollector/Info.plist
+GENERATE_INFOPLIST_FILE = NO
