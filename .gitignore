@@ -11,3 +11,4 @@ __pycache__/
 *.log
 *.xcresult
 dist/
+/AGENTS.local.md
