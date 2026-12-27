@@ -288,6 +288,15 @@ def argument_error(message):
     return None
 
 
+# The error from a DuckDuckGo search that DuckDuckGo itself showed as having no images, or None.
+NO_IMAGES_ERROR = None
+
+
+def note_no_images(error):
+    global NO_IMAGES_ERROR
+    NO_IMAGES_ERROR = error
+
+
 def issues(report):
     """The warnings shown when a run ends, or None to build them from the report as before."""
     try:
@@ -311,5 +320,8 @@ def report_issues(report):
     if report.get("preview_error"):
         shown.append(display(ENGINE + "preview_failed", report["preview_error"]))
     for engine, error in sorted((report.get("search_errors") or {}).items()):
-        shown.append(f"{engine}: {shown_text(error)}")
+        if engine == "duckduckgo" and NO_IMAGES_ERROR is not None and error == NO_IMAGES_ERROR:
+            shown.append(display("search.no_images"))
+        else:
+            shown.append(f"{engine}: {shown_text(error)}")
     return shown

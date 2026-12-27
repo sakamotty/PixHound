@@ -2,6 +2,7 @@
 import re
 from browser_session import HiddenBrowserSession, SessionPage
 from localization import JAPANESE, text
+import log_text
 
 
 VISIBLE_ACCESS_CHECK_JS = r"""() => {
@@ -24,6 +25,17 @@ VISIBLE_ACCESS_CHECK_JS = r"""() => {
     body.includes('この検索がボットにより行われていないことを確認するため、次のチャレンジを完了してください。');
   return {visible_tiles: tiles.length, viewport_tiles: tiles.filter(inViewport).length, japanese_notice: notice,
     result_tiles: document.querySelectorAll('figure:has(figcaption a[href])').length};
+}"""
+
+
+# DuckDuckGo's own "no images" heading for exactly this search, in the image results, with no result tiles.
+NO_IMAGES_JS = r"""name => {
+  if (document.querySelector('figure:has(figcaption a[href])')) return false;
+  const plain = value => (value || '').replace(/\s+/g, ' ').trim();
+  const query = plain(name);
+  const wanted = [query + 'の画像は見つかりませんでした', 'No images found for ' + query];
+  return Array.from(document.querySelectorAll('[data-testid="zci-images"] h2'))
+    .some(heading => heading.getClientRects().length > 0 && wanted.includes(plain(heading.innerText)));
 }"""
 
 
@@ -152,7 +164,17 @@ class HeadlessSearch:
             except SearchRestart:
                 continue
 
+    def note_no_images(self, page, error):
+        """Only the warning shown at the end changes; the error itself is raised and recorded as it is."""
+        try:
+            if type(error).__name__ == 'TimeoutError' and page in self.searches and \
+                    page.evaluate(NO_IMAGES_JS, self.searches[page][0]) is True:
+                log_text.note_no_images(str(error))
+        except Exception:
+            pass  # An unreadable page keeps the original error.
+
     def candidates(self, page, maximum, known_urls=None):
+        log_text.note_no_images(None)
         # Preserve the same seen set across process restarts, including when the caller omitted it.
         seen = known_urls if known_urls is not None else set()
         while True:
@@ -164,7 +186,7 @@ class HeadlessSearch:
                 continue
             except self.engine.StopRun:
                 raise
-            except Exception:
+            except Exception as error:
                 # A challenge can appear after preparation, during the initial tile wait.
                 try:
                     if self.check(page):
@@ -175,6 +197,8 @@ class HeadlessSearch:
                     raise
                 except Exception:
                     pass
+                else:
+                    self.note_no_images(page, error)
                 raise
 
 

@@ -351,3 +351,4 @@
 "reason.timeout_host" = "Skipping %s for this search after consecutive image download timeouts";
 "settings.ddg_access_help" = "If verification or an access check is required, complete it manually in the dedicated browser window that appears.";
 "argument.ddg_only" = "Search source (DuckDuckGo only)";
+"search.no_images" = "No images found. Try a different search term.";

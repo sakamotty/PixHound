@@ -356,3 +356,4 @@
 "reason.timeout_host" = "画像取得が続けてタイムアウトしたため、今回の検索では %s をスキップします";
 "settings.ddg_access_help" = "認証・アクセス確認が必要な場合は、表示される専用ブラウザーで手動確認してください。";
 "argument.ddg_only" = "検索元（DuckDuckGo のみ）";
+"search.no_images" = "画像が見つかりませんでした。検索語を変えてお試しください。";

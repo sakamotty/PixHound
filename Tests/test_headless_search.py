@@ -10,6 +10,8 @@ ENGINE = Path(__file__).resolve().parents[1] / 'ImageCollector/Resources/Engine'
 sys.path.insert(0, str(ENGINE))
 import bridge
 import browser_launch
+import localization
+import log_text
 
 
 class HeadlessInstallationTests(unittest.TestCase):
@@ -180,6 +182,47 @@ class HeadlessAccessCheckTests(unittest.TestCase):
             next(engine.duckduckgo_image_candidates(self.page, 8))
         self.assertIs(failed.exception, failure)
         self.assertFalse(any(kind == 'error' for kind, _ in self.events))
+
+    def test_only_duckduckgos_own_no_images_page_changes_the_final_warning(self):
+        failure = TimeoutError('image tile timeout')
+        def delayed(*args):
+            raise failure
+            yield
+        engine = self.engine(candidates=delayed)
+        self.addCleanup(log_text.note_no_images, None)
+        self.adapter.headless_access.searches[self.page] = ('site:example.com', 'moderate')
+        page = '<div data-testid="zci-images"><h2><span>%s</span></h2></div>'
+        japanese = '<b>site:example.com</b>の画像は見つかりませんでした'
+        for body, empty in (
+            (page % japanese, True),
+            (page % 'No images found for <b>site:example.com</b>', True),
+            ('<p>読み込み中</p>', False),
+            (page % '<b>別の検索</b>の画像は見つかりませんでした', False),
+            ('<h2>' + japanese + '</h2>', False),
+            ('<div style="display:none">' + page % japanese + '</div>', False),
+            (page % japanese + '<figure><figcaption><a href="https://example.com/">自作</a></figcaption></figure>', False),
+        ):
+            with self.subTest(body=body):
+                self.page.set_content(body)
+                with self.assertRaises(TimeoutError) as failed:
+                    next(engine.duckduckgo_image_candidates(self.page, 8))
+                self.assertIs(failed.exception, failure)
+                report = {'search_errors': {'duckduckgo': str(failure)}}
+                self.assertEqual(log_text.issues(report), [localization.text('search.no_images') if empty
+                                                            else 'duckduckgo: image tile timeout'])
+                self.assertEqual(report, {'search_errors': {'duckduckgo': 'image tile timeout'}})
+
+    def test_other_errors_on_a_no_images_page_keep_their_text(self):
+        def broken(*args):
+            raise RuntimeError('connection lost')
+            yield
+        engine = self.engine(candidates=broken)
+        self.adapter.headless_access.searches[self.page] = ('Owned', 'moderate')
+        self.page.set_content('<div data-testid="zci-images"><h2>No images found for Owned</h2></div>')
+        with self.assertRaises(RuntimeError):
+            next(engine.duckduckgo_image_candidates(self.page, 8))
+        self.assertEqual(log_text.issues({'search_errors': {'duckduckgo': 'connection lost'}}),
+                         ['duckduckgo: connection lost'])
 
     def test_closed_page_keeps_original_error(self):
         failure = RuntimeError('page closed during image tile wait')
