@@ -106,6 +106,8 @@
 "action.save" = "Save";
 "authentication.title" = "Check Chrome";
 "authentication.windowless_title" = "Check the Browser";
+"browser.windowless_title" = "Web Page";
+"empty.windowless_browser_help" = "Searches run without a window. A dedicated browser appears when you open a source page or need to complete a verification or access check.";
 "headless.mode.unavailable" = "state unavailable";
 "browser.cache_profile_symlink" = "Cache cleanup was skipped because the profile is a symbolic link.";
 "browser.cache_locked" = "Cache cleanup was skipped because the dedicated browser is still locked.";

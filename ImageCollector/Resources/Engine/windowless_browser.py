@@ -115,7 +115,7 @@ class WindowlessBrowserSession(HiddenBrowserSession):
                           'IMAGE_COLLECTOR_BROWSER_EXECUTABLE': executable,
                           'IMAGE_COLLECTOR_WINDOWLESS_SOCKET': self.visibility.path,
                           'IMAGE_COLLECTOR_WINDOWLESS_TOKEN': self.visibility.token,
-                          'IMAGE_COLLECTOR_BROWSER_TITLE': text('authentication.windowless_title')}}
+                          'IMAGE_COLLECTOR_BROWSER_TITLE': text('browser.windowless_title')}}
         launch_args = list(args)
         if launch_args:
             launch_args[0] = str(windowless_profile(launch_args[0]))

@@ -106,6 +106,8 @@
 "action.save" = "保存";
 "authentication.title" = "Chrome で確認してください";
 "authentication.windowless_title" = "ブラウザーで確認してください";
+"browser.windowless_title" = "Webページ";
+"empty.windowless_browser_help" = "検索は画面を出さずに行い、掲載元や認証・アクセス確認が必要なときに専用ブラウザーを表示します。";
 "headless.mode.unavailable" = "状態を取得できません";
 "browser.cache_profile_symlink" = "プロファイルがシンボリックリンクのため削除を省略しました";
 "browser.cache_locked" = "専用ブラウザーの使用中ロックが残っているため削除を省略しました";

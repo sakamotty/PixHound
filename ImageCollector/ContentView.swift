@@ -284,7 +284,7 @@ struct ContentView: View {
             if !model.running {
                 HStack(spacing: 9) {
                     Image(systemName: "info.circle")
-                    Text(L10n.string("empty.browser_help"))
+                    Text(L10n.string(model.windowlessBrowserEnabled ? "empty.windowless_browser_help" : "empty.browser_help"))
                 }.font(.system(size: 11)).foregroundStyle(.tertiary).padding(.bottom, 28)
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(.horizontal, 24)
