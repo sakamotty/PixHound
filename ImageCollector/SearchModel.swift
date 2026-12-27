@@ -246,8 +246,8 @@ final class SearchModel: ObservableObject {
                 errorMessage = L10n.string("error.review_unreadable")
                 stop(); return
             }
+            // Searches run while other apps are in use: signal in the Dock, never take the front.
             NSApp.requestUserAttention(.informationalRequest)
-            if event.authentication != true { NSApp.activate(ignoringOtherApps: true) }
         case "result":
             if event.status == "saved" { savedCount += 1 } else { excludedCount += 1 }
             if let path = event.path { outputPath = URL(fileURLWithPath: path).deletingLastPathComponent().path }
