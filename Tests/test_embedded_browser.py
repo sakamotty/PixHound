@@ -1,5 +1,7 @@
 """Opt-in checks of a built, isolated app's embedded browser (no real sites)."""
 import importlib.util
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
@@ -10,6 +12,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 APP = os.environ.get('IMAGE_COLLECTOR_TEST_APP')
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'ImageCollector/Resources/Engine'))
@@ -127,6 +130,77 @@ class EmbeddedBrowserTests(unittest.TestCase):
                     self.assertEqual(session.visibility.request('status')['windows'], 0)
                 finally:
                     session.close()
+
+    def test_no_images_warning_uses_embedded_session_and_original_written_report(self):
+        import bridge
+        import log_text
+        from browser_launch import dedicated_chrome_launch
+        from browser_session import SessionPage
+        from localization import text
+        from playwright import sync_api
+        from windowless_browser import WindowlessBrowserSession
+        self.addCleanup(log_text.note_no_images, None)
+        executable = self.browser / 'Contents/MacOS/Electron'
+        for position in ('visible', 'heading', 'ancestor'):
+            with self.subTest(position=position), tempfile.TemporaryDirectory(prefix='ic-empty-report-') as folder:
+                root = Path(folder)
+                engine = bridge.load_engine(windowless=True)
+                events = []
+                adapter = bridge.Bridge(engine, 'general', windowless_browser=True,
+                                        emit=lambda event, **values: events.append(dict(event=event, **values))).install()
+                self.assertTrue(adapter.background_browser)
+                heading_style = ' style="opacity:0"' if position == 'heading' else ''
+                ancestor_style = ' style="opacity:0"' if position == 'ancestor' else ''
+                html = ('<button>セーフサーチ：標準</button><div' + ancestor_style +
+                        '><section data-testid="zci-images"><h2' + heading_style +
+                        '>No images found for Owned</h2></section></div>')
+                sessions = []
+                with patch.dict(os.environ, {'IMAGE_COLLECTOR_BROWSER_EXECUTABLE': str(executable)}), \
+                        dedicated_chrome_launch(windowless=True):
+                    original_factory = sync_api.sync_playwright
+                    @contextlib.contextmanager
+                    def configured_factory():
+                        with original_factory() as playwright:
+                            original_launch = playwright.chromium.launch_persistent_context
+                            def launch(*args, **options):
+                                session = original_launch(*args, **options)
+                                self.assertIsInstance(session, WindowlessBrowserSession)
+                                self.assertEqual(session.visibility.request('status')['windows'], 0)
+                                # Fulfill every request locally; there is no real search or external traffic.
+                                session.route('**/*', lambda route: route.fulfill(content_type='text/html; charset=utf-8', body=html))
+                                sessions.append(session)
+                                return session
+                            playwright.chromium.launch_persistent_context = launch
+                            try:
+                                yield playwright
+                            finally:
+                                playwright.chromium.launch_persistent_context = original_launch
+                    with patch.object(sync_api, 'sync_playwright', configured_factory), \
+                            contextlib.redirect_stdout(io.StringIO()) as output, contextlib.redirect_stderr(io.StringIO()):
+                        code = engine.main(['Owned', '--engine', 'duckduckgo', '--duckduckgo-safesearch', 'moderate',
+                                            '--cache', str(root / 'cache'), '--dest', str(root / 'images'),
+                                            '--count', '1', '--max-candidates', '1', '--page-images', '0',
+                                            '--sibling-pages', '0', '--no-preview'])
+                # The original engine returns 1 for a search-source timeout in every case.
+                self.assertEqual(code, 1, (events[-5:], output.getvalue()))
+                self.assertEqual(len(sessions), 1)
+                self.assertTrue(sessions[0].closed)
+                self.assertEqual(len(adapter.headless_access.searches), 1)
+                page = next(iter(adapter.headless_access.searches))
+                self.assertIsInstance(page, SessionPage)
+                self.assertIs(page.context, sessions[0])
+                reports = list((root / 'cache/runs').glob('*/results.json'))
+                self.assertEqual(len(reports), 1)
+                written = reports[0].read_bytes()
+                report = json.loads(written)
+                error = report['search_errors']['duckduckgo']
+                self.assertIn('Timeout 10000ms exceeded', error)
+                self.assertIn('figure:has(figcaption a[href])', error)
+                self.assertEqual(log_text.NO_IMAGES_ERROR, error if position == 'visible' else None)
+                self.assertEqual(log_text.issues(report), [text('search.no_images') if position == 'visible'
+                                                         else 'duckduckgo: ' + error])
+                self.assertEqual(reports[0].read_bytes(), written)
+                self.assertEqual(report['saved_count'], 0)
 
 
 if __name__ == '__main__':

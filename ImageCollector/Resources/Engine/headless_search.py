@@ -31,11 +31,20 @@ VISIBLE_ACCESS_CHECK_JS = r"""() => {
 # DuckDuckGo's own "no images" heading for exactly this search, in the image results, with no result tiles.
 NO_IMAGES_JS = r"""name => {
   if (document.querySelector('figure:has(figcaption a[href])')) return false;
+  const visible = element => {
+    if (!element.getClientRects().length) return false;
+    for (let node = element; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.display === 'none' || style.visibility === 'hidden' ||
+          style.visibility === 'collapse' || style.opacity === '0') return false;
+    }
+    return true;
+  };
   const plain = value => (value || '').replace(/\s+/g, ' ').trim();
   const query = plain(name);
   const wanted = [query + 'の画像は見つかりませんでした', 'No images found for ' + query];
   return Array.from(document.querySelectorAll('[data-testid="zci-images"] h2'))
-    .some(heading => heading.getClientRects().length > 0 && wanted.includes(plain(heading.innerText)));
+    .some(heading => visible(heading) && wanted.includes(plain(heading.innerText)));
 }"""
 
 

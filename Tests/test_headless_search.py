@@ -212,6 +212,32 @@ class HeadlessAccessCheckTests(unittest.TestCase):
                                                             else 'duckduckgo: image tile timeout'])
                 self.assertEqual(report, {'search_errors': {'duckduckgo': 'image tile timeout'}})
 
+    def test_transparent_no_images_messages_keep_the_original_timeout(self):
+        failure = TimeoutError('owned image tile timeout')
+        def delayed(*args):
+            raise failure
+            yield
+        engine = self.engine(candidates=delayed)
+        self.addCleanup(log_text.note_no_images, None)
+        self.adapter.headless_access.searches[self.page] = ('Owned', 'moderate')
+        for message in ('No images found for Owned', 'Ownedの画像は見つかりませんでした'):
+            for style, visible in (('opacity:0', False), ('opacity:0.0', False),
+                                   ('visibility:hidden', False), ('visibility:collapse', False),
+                                   ('display:none', False), ('opacity:0.5', True)):
+                for position in ('heading', 'ancestor'):
+                    with self.subTest(message=message, style=style, position=position):
+                        heading = '<h2' + (f' style="{style}"' if position == 'heading' else '') + '>' + message + '</h2>'
+                        container_style = f' style="{style}"' if position == 'ancestor' else ''
+                        self.page.set_content('<div' + container_style + '><section data-testid="zci-images">' +
+                                              heading + '</section></div>')
+                        with self.assertRaises(TimeoutError) as failed:
+                            next(engine.duckduckgo_image_candidates(self.page, 8))
+                        self.assertIs(failed.exception, failure)
+                        report = {'search_errors': {'duckduckgo': str(failure)}}
+                        self.assertEqual(log_text.issues(report), [localization.text('search.no_images') if visible
+                                                                  else 'duckduckgo: owned image tile timeout'])
+                        self.assertEqual(report, {'search_errors': {'duckduckgo': 'owned image tile timeout'}})
+
     def test_other_errors_on_a_no_images_page_keep_their_text(self):
         def broken(*args):
             raise RuntimeError('connection lost')
