@@ -67,8 +67,12 @@ class HeadlessSearch:
     def record(self, page, stage, reason, **details):
         managed = isinstance(page, SessionPage)
         mode = ('headless' if page.context.headless else 'visible') if managed else 'unmanaged'
-        if managed and isinstance(page.context, HiddenBrowserSession) and page.context.hidden:
-            mode = 'hidden'
+        if managed and isinstance(page.context, HiddenBrowserSession):
+            try:
+                if page.context.hidden:
+                    mode = 'hidden'
+            except Exception:
+                mode = 'unavailable'  # A diagnostic IPC failure must not change readiness.
         diagnostic = {'kind': 'browser_resume', 'stage': stage, 'mode': mode, 'reason': reason,
                       'generation': page.context.generation if managed else 0, **details}
         self.last_readiness = diagnostic

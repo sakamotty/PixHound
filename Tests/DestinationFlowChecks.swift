@@ -4,6 +4,14 @@ import AppKit
 struct DestinationFlowChecks {
     @MainActor
     static func main() throws {
+        let embeddedBrowser = ["IMAGE_COLLECTOR_WINDOWLESS_BROWSER": "1", "IMAGE_COLLECTOR_BROWSER_EXECUTABLE": "/tmp/owned-browser"]
+        assert(SearchModel.browserAvailable(environment: embeddedBrowser, chromeInstalled: { fatalError("Chrome must not be queried") },
+                                            isExecutable: { $0 == "/tmp/owned-browser" }))
+        assert(!SearchModel.browserAvailable(environment: ["IMAGE_COLLECTOR_WINDOWLESS_BROWSER": "1"],
+                                             chromeInstalled: { true }, isExecutable: { _ in true }))
+        assert(!SearchModel.browserAvailable(environment: embeddedBrowser, chromeInstalled: { true }, isExecutable: { _ in false }))
+        assert(SearchModel.browserAvailable(environment: [:], chromeInstalled: { true },
+                                            isExecutable: { _ in fatalError("Normal mode must not require the prototype") }))
         let suiteName = "test.imagecollector.destination.\(UUID().uuidString)"
         let preferences = UserDefaults(suiteName: suiteName)!
         defer { preferences.removePersistentDomain(forName: suiteName) }

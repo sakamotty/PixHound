@@ -53,6 +53,21 @@ class ManualAuthLauncherTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stdout, '')
 
+    def test_windowless_launcher_passes_its_runtime_and_refuses_a_missing_one(self):
+        executable = self.app / 'Contents/MacOS/Fixture Runner'
+        executable.write_text('#!/bin/bash\nset -euo pipefail\nprintf "%s\\n" "$IMAGE_COLLECTOR_CACHE" "$IMAGE_COLLECTOR_WINDOWLESS_BROWSER" "$IMAGE_COLLECTOR_BROWSER_EXECUTABLE"\n')
+        runtime = self.root / 'Owned Browser'
+        runtime.write_text('#!/bin/bash\nexit 0\n')
+        runtime.chmod(0o755)
+        subprocess.run(['/bin/bash', str(ROOT / 'scripts/write-manual-auth-launcher.sh'), str(self.launcher),
+                        str(self.app), self.info['CFBundleIdentifier'], self.info['ImageCollectorCacheDirectory'], str(runtime)], check=True)
+        result = subprocess.run([str(self.launcher)], capture_output=True, text=True, check=True)
+        self.assertEqual(result.stdout.splitlines(), [self.info['ImageCollectorCacheDirectory'], '1', str(runtime)])
+        runtime.unlink()
+        result = subprocess.run([str(self.launcher)], capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, '')
+
 
 if __name__ == '__main__':
     unittest.main()

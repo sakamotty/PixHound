@@ -84,7 +84,8 @@ struct SettingsView: View {
                     Text(L10n.string("settings.exclusions_help")).font(.caption).foregroundStyle(.secondary)
                 }
                 Section(L10n.string("settings.runtime")) {
-                    LabeledContent(L10n.string("runtime.chrome"), value: model.chromeInstalled ? L10n.string("runtime.installed") : L10n.string("runtime.missing"))
+                    LabeledContent(L10n.string(model.windowlessBrowserEnabled ? "runtime.windowless" : "runtime.chrome"),
+                                   value: model.browserInstalled ? L10n.string("runtime.installed") : L10n.string("runtime.missing"))
                     LabeledContent(L10n.string("runtime.python"), value: model.embeddedPythonVersion.map { L10n.format("runtime.python_embedded", $0) }
                                    ?? L10n.string("runtime.missing"))
                     Text(L10n.string("settings.python_help"))

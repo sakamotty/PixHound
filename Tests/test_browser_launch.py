@@ -152,6 +152,20 @@ class ChromeLaunchTests(unittest.TestCase):
             self.assertEqual(calls[1][1]['executable_path'], '/tmp/explicit')
             self.assertNotIn('chromium_sandbox', calls[1][1])
 
+    def test_windowless_mode_takes_priority_and_preserves_sandbox_and_viewport(self):
+        with self.fake_api() as (api, _, _, launch, calls):
+            with patch('windowless_browser.WindowlessBrowserSession', return_value='windowless') as session:
+                with browser_launch.dedicated_chrome_launch(headless=True, hidden=True, windowless=True), api.sync_playwright() as playwright:
+                    result = playwright.chromium.launch_persistent_context('/tmp/owned-profile', channel='chrome',
+                        args=['--start-maximized', '--mute-audio'], no_viewport=True)
+            self.assertEqual(result, 'windowless')
+            self.assertIs(session.call_args.args[0], launch)
+            self.assertTrue(session.call_args.args[2]['chromium_sandbox'])
+            self.assertFalse(session.call_args.args[2]['headless'])
+            self.assertEqual(session.call_args.args[2]['viewport'], {'width': 1440, 'height': 900})
+            self.assertEqual(session.call_args.args[2]['args'], ['--mute-audio'])
+            self.assertEqual(calls, [])
+
     def test_factory_and_launch_restore_after_failure(self):
         with self.fake_api() as (api, chromium, factory, launch, _):
             with self.assertRaisesRegex(RuntimeError, 'fixture'):

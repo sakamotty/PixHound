@@ -452,7 +452,7 @@ struct ContentView: View {
     private var authentication: some View {
         VStack(spacing: 20) {
             Image(systemName: "person.crop.circle.badge.checkmark").font(.system(size: 52, weight: .light)).foregroundStyle(accent)
-            Text(L10n.string("authentication.title")).font(.system(size: 22, weight: .semibold))
+            Text(L10n.string(model.windowlessBrowserEnabled ? "authentication.windowless_title" : "authentication.title")).font(.system(size: 22, weight: .semibold))
             Text(model.review?.question ?? "").font(.system(size: 13)).lineSpacing(6).frame(maxWidth: 540).textSelection(.enabled)
             HStack(spacing: 12) {
                 Button(L10n.string("action.stop"), action: model.stop).keyboardShortcut(.escape, modifiers: [])

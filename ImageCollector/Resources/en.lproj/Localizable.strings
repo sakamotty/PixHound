@@ -105,6 +105,16 @@
 "action.exclude" = "Skip";
 "action.save" = "Save";
 "authentication.title" = "Check Chrome";
+"authentication.windowless_title" = "Check the Browser";
+"headless.mode.unavailable" = "state unavailable";
+"browser.cache_profile_symlink" = "Cache cleanup was skipped because the profile is a symbolic link.";
+"browser.cache_locked" = "Cache cleanup was skipped because the dedicated browser is still locked.";
+"browser.cache_symlink" = "The cache is a symbolic link and will not be removed.";
+"browser.cache_not_directory" = "The cache is not a directory.";
+"browser.windowless_runtime_missing" = "The prototype browser runtime was not found.";
+"browser.dependency_layout" = "Couldn’t apply the browser startup requirements.";
+"runtime.windowless" = "Embedded Browser (Prototype)";
+"review.windowless_authentication_question" = "DuckDuckGo requires verification or an access check.\nComplete the check manually in the displayed browser, then choose Continue After Verifying once the image results are visible. If you navigate elsewhere, use ⌘[ to go back.\nIf you cannot complete the check, choose Stop. Verification is never solved automatically.";
 "action.continue" = "Continue After Verifying";
 "logs.title" = "Log";
 "logs.open_folder" = "Open Log Folder";

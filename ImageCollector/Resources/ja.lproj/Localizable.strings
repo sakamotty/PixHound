@@ -105,6 +105,16 @@
 "action.exclude" = "除外";
 "action.save" = "保存";
 "authentication.title" = "Chrome で確認してください";
+"authentication.windowless_title" = "ブラウザーで確認してください";
+"headless.mode.unavailable" = "状態を取得できません";
+"browser.cache_profile_symlink" = "プロファイルがシンボリックリンクのため削除を省略しました";
+"browser.cache_locked" = "専用ブラウザーの使用中ロックが残っているため削除を省略しました";
+"browser.cache_symlink" = "キャッシュがシンボリックリンクのため削除しません";
+"browser.cache_not_directory" = "キャッシュがフォルダーではありません";
+"browser.windowless_runtime_missing" = "試作用のブラウザー実行環境が見つかりません。";
+"browser.dependency_layout" = "ブラウザーの起動条件を適用できませんでした。";
+"runtime.windowless" = "組み込みブラウザー（試作）";
+"review.windowless_authentication_question" = "DuckDuckGoの認証・アクセス確認画面を検出しました。\n表示したブラウザーで手動確認を完了し、画像検索結果が表示されてから「認証後に続行」を選んでください。別ページへ移動した場合は ⌘[ で戻れます。\n解除できない場合は「終了」を選んでください。自動で認証を解く処理はありません。";
 "action.continue" = "認証後に続行";
 "logs.title" = "実行記録";
 "logs.open_folder" = "記録のフォルダーを開く";

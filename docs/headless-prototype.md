@@ -5,7 +5,8 @@
 
 ## 実装済み
 
-- 現在の試作は `IMAGE_COLLECTOR_HIDDEN_BROWSER=1`。表示ありの Chrome を一度だけ起動し、通常は macOS の非表示機能で専用プロセスのウィンドウを隠す。未指定時の通常の起動方法は維持。
+- 新しい試作は `IMAGE_COLLECTOR_WINDOWLESS_BROWSER=1`。起動時は表示用ウィンドウを作らず、必要なときだけ同じページを表示する。Chrome 以外も使ってよいというユーザー指示に基づく。方式・準備・検証範囲は [windowless-browser-prototype.md](windowless-browser-prototype.md) を参照。
+- 比較用の従来方式は `IMAGE_COLLECTOR_HIDDEN_BROWSER=1`。表示ありの Chrome を一度だけ起動し、通常は macOS の非表示機能で専用プロセスのウィンドウを隠す。この従来方式の起動直後の表示は残る。未指定時の通常の起動方法は維持。
 - 旧試作の `IMAGE_COLLECTOR_HEADLESS=1` は比較用に残す。両方が指定された場合はウィンドウ非表示方式を優先し、Chrome は `headless=False` で起動する。1440×900 の viewport と Chrome のサンドボックスを維持する。
 - 画像確認・比較・保存・除外は既存のアプリ内処理を使用。
 - DuckDuckGo の認証・アクセス確認時だけウィンドウを表示する。「認証後に続行」で元の検索語とセーフサーチを検証し、同じプロセス・同じページのまま再び隠して検索を続ける。切り替え対象外のページでは説明を出して停止する。

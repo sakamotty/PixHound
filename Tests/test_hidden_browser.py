@@ -103,12 +103,15 @@ class HiddenBrowserTests(unittest.TestCase):
             context.route('**/*', route)  # Self-authored pages only; all external page requests are intercepted.
             return context
 
-        self.session = browser_session.HiddenBrowserSession(launch, (self.profile,), dict(channel='chrome',
-            executable_path=str(ENGINE / 'chrome-launcher.sh'), chromium_sandbox=True, locale='ja-JP',
-            viewport={'width': 1440, 'height': 900}, args=['--mute-audio']))
+        self.session = self.create_session(launch)
         self.stack.callback(self.session.close)
         self.page = self.session.pages[0]
         self.pid = self.session.pid
+
+    def create_session(self, launch):
+        return browser_session.HiddenBrowserSession(launch, (self.profile,), dict(channel='chrome',
+            executable_path=str(ENGINE / 'chrome-launcher.sh'), chromium_sandbox=True, locale='ja-JP',
+            viewport={'width': 1440, 'height': 900}, args=['--mute-audio']))
 
     def configure_engine(self, mode='person', factory=None):
         self.engine = bridge.load_engine()
