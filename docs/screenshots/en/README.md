@@ -11,3 +11,5 @@ The sample artwork comes from the existing duplicate-review fixture. Review even
 - `settings.png`: Search Settings with the product’s default filter values; Keyword mode is selected for the example
 
 The application interface has not been composited or repainted. Only descriptive PNG metadata is removed before publication; the compressed pixel data is retained unchanged. The preview’s source, fixture images, temporary preferences, logs, builds, and `.xcresult` files are removed after capture. The existing Japanese README and screenshots are retained unchanged.
+
+`search.png`, `review.png`, and `settings.png` were retaken from the 0.2.0 source after the search source row was removed, using the bundle ID `test.imagecollector.public.readme`. These three were captured with the macOS `screencapture` tool, and `settings.png` is cropped to the sheet. Apart from metadata removal and lossless compression, the pixels are unchanged.

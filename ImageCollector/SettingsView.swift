@@ -26,7 +26,6 @@ struct SettingsView: View {
                         ForEach(SearchMode.allCases) { Text($0.title).tag($0) }
                     }
                     Text(model.configuration.mode.detail).font(.caption).foregroundStyle(.secondary)
-                    LabeledContent(L10n.string("search.engine"), value: L10n.string("engine.duckduckgo"))
                     Picker(L10n.string("settings.ddg_safesearch"), selection: $model.configuration.safeSearch) {
                         Text(L10n.string("safesearch.off")).tag("off")
                         Text(L10n.string("safesearch.moderate")).tag("moderate")

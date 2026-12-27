@@ -4,7 +4,6 @@
 "action.done" = "完了";
 "settings.filters" = "検索とフィルター";
 "search.mode" = "検索モード";
-"search.engine" = "検索元";
 "settings.ddg_safesearch" = "DuckDuckGo セーフサーチ";
 "safesearch.off" = "オフ";
 "safesearch.moderate" = "標準";

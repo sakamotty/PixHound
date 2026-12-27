@@ -106,7 +106,6 @@ struct ContentView: View {
             .disabled(!model.canStart).padding(.top, 18).accessibilityIdentifier("startSearch")
 
             VStack(spacing: 12) {
-                detailRow(L10n.string("search.engine"), value: L10n.string("engine.duckduckgo"))
                 detailRow(L10n.string("summary.minimum_size"), value: L10n.format("summary.minimum_value", model.configuration.minimumSize))
                 detailRow(L10n.string("summary.count"), value: model.configuration.count == -1 ? L10n.string("summary.unlimited") : L10n.format("summary.count_value", model.configuration.count))
                 detailRow(L10n.string("summary.safesearch"), value: model.configuration.safeSearch == "off" ? L10n.string("safesearch.off") : model.configuration.safeSearch == "moderate" ? L10n.string("summary.ddg_moderate") : L10n.string("summary.ddg_strict"))

@@ -488,7 +488,6 @@ final class LiveSearchTests: XCTestCase {
         replace(app.textFields["queryField"], query)
         app.buttons["検索設定"].click()
         XCTAssertFalse(app.popUpButtons["searchEnginePicker"].exists)
-        XCTAssertTrue(app.staticTexts["DuckDuckGo"].firstMatch.exists)
         replace(app.textFields["saveCountField"], "1")
         replace(app.textFields["maximumCandidatesField"], "12")
         replace(app.textFields["pageImagesField"], "0")
