@@ -1,43 +1,52 @@
 #!/bin/bash
-# Development prototype only. Never install a browser at application launch.
+# Fetch a pinned browser for builds, or embed it during Xcode's build. Never run at app launch.
 set -euo pipefail
 task_root="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 source "$task_root/scripts/browser-runtime.env"
-task_arch="${1:-$(uname -m)}"
-case "$task_arch" in arm64) task_archive_arch=arm64 ;; x86_64) task_archive_arch=x64 ;; *) exit 2 ;; esac
 task_work="${IMAGE_COLLECTOR_BROWSER_RUNTIME_WORK:-$task_root/.build/browser-runtime}"
-task_archive="electron-v${BROWSER_RUNTIME_VERSION}-darwin-${task_archive_arch}.zip"
-task_hash_name="BROWSER_RUNTIME_SHA256_$task_arch"
-task_expected="${!task_hash_name}"
 mkdir -p -- "$task_work"
 task_work="$(cd -- "$task_work" && pwd)"
-if [[ ! -f "$task_work/$task_archive" ]]; then
-  task_download="$(mktemp "$task_work/download.XXXXXX")"
-  trap 'rm -f -- "$task_download"' EXIT
-  curl --fail --location --silent --show-error \
-    "https://github.com/electron/electron/releases/download/v${BROWSER_RUNTIME_VERSION}/${task_archive}" \
-    -o "$task_download"
-  if [[ "$(shasum -a 256 "$task_download" | cut -d' ' -f1)" != "$task_expected" ]]; then
-    printf '%s\n' 'Browser runtime checksum mismatch' >&2
-    exit 1
+if [[ -z "${IMAGE_COLLECTOR_BROWSER_BUILD_LOCKED:-}" ]]; then
+  IMAGE_COLLECTOR_BROWSER_BUILD_LOCKED=1 exec /usr/bin/lockf -k "$task_work/.lock" "$0" "$@"
+fi
+prepare() (
+  local arch="$1" archive_arch expected hash_name archive actual stage temporary="" download=""
+  trap '[[ -z "$download" ]] || rm -f -- "$download"; [[ -z "$temporary" ]] || rm -rf -- "$temporary"' EXIT
+  case "$arch" in arm64) archive_arch=arm64 ;; x86_64) archive_arch=x64 ;; *) return 2 ;; esac
+  hash_name="BROWSER_RUNTIME_SHA256_$arch"; expected="${!hash_name}"
+  archive="electron-v${BROWSER_RUNTIME_VERSION}-darwin-${archive_arch}.zip"
+  if [[ ! -f "$task_work/$archive" ]]; then
+    download="$(mktemp "$task_work/download.XXXXXX")"
+    curl --fail --location --silent --show-error \
+      "https://github.com/electron/electron/releases/download/v${BROWSER_RUNTIME_VERSION}/${archive}" -o "$download"
+    if [[ "$(shasum -a 256 "$download" | cut -d' ' -f1)" != "$expected" ]]; then
+      rm -f -- "$download"
+      printf '%s\n' 'Browser runtime checksum mismatch' >&2; return 1
+    fi
+    mv -- "$download" "$task_work/$archive"
+    download=""
   fi
-  mv -- "$task_download" "$task_work/$task_archive"
-  trap - EXIT
+  actual="$(shasum -a 256 "$task_work/$archive" | cut -d' ' -f1)"
+  if [[ "$actual" != "$expected" ]]; then
+    rm -f -- "$task_work/$archive"
+    printf '%s\n' 'Browser runtime checksum mismatch' >&2; return 1
+  fi
+  stage="$task_work/$arch"
+  if [[ ! -x "$stage/Electron.app/Contents/MacOS/Electron" || ! -f "$stage/.stamp" || "$(cat "$stage/.stamp")" != "$expected" ]]; then
+    temporary="$(mktemp -d "$task_work/stage.XXXXXX")"
+    ditto -xk "$task_work/$archive" "$temporary"
+    printf '%s\n' "$expected" > "$temporary/.stamp"
+    rm -rf -- "$stage"
+    mv -- "$temporary" "$stage"
+  fi
+  printf '%s\n' "$stage/Electron.app/Contents/MacOS/Electron"
+)
+if [[ "${1:-}" == embed ]]; then
+  read -r -a task_archs <<< "${ARCHS:-}"
+  [[ "${#task_archs[@]}" -eq 1 ]] || { printf '%s\n' 'Build one browser architecture at a time.' >&2; exit 2; }
+  task_executable="$(prepare "${task_archs[0]}")"
+  task_python="$("$task_root/scripts/python-runtime.sh" host)"
+  "$task_python" -I -B "$task_root/scripts/embed-browser.py" "$task_executable" "${task_archs[0]}"
+else
+  prepare "${1:-$(uname -m)}"
 fi
-task_actual="$(shasum -a 256 "$task_work/$task_archive" | cut -d' ' -f1)"
-if [[ "$task_actual" != "$task_expected" ]]; then
-  rm -f -- "$task_work/$task_archive"
-  printf '%s\n' 'Browser runtime checksum mismatch' >&2
-  exit 1
-fi
-task_stage="$task_work/$task_arch"
-if [[ ! -x "$task_stage/Electron.app/Contents/MacOS/Electron" || ! -f "$task_stage/.stamp" || "$(cat "$task_stage/.stamp")" != "$task_expected" ]]; then
-  task_temporary="$(mktemp -d "$task_work/stage.XXXXXX")"
-  trap 'rm -rf -- "$task_temporary"' EXIT
-  ditto -xk "$task_work/$task_archive" "$task_temporary"
-  printf '%s\n' "$task_expected" > "$task_temporary/.stamp"
-  rm -rf -- "$task_stage"
-  mv -- "$task_temporary" "$task_stage"
-  trap - EXIT
-fi
-printf '%s\n' "$task_stage/Electron.app/Contents/MacOS/Electron"

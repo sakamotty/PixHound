@@ -4,20 +4,26 @@ import AppKit
 struct DestinationFlowChecks {
     @MainActor
     static func main() throws {
-        let embeddedBrowser = ["IMAGE_COLLECTOR_WINDOWLESS_BROWSER": "1", "IMAGE_COLLECTOR_BROWSER_EXECUTABLE": "/tmp/owned-browser"]
-        assert(SearchModel.browserAvailable(environment: embeddedBrowser, chromeInstalled: { fatalError("Chrome must not be queried") },
-                                            isExecutable: { $0 == "/tmp/owned-browser" }))
-        assert(!SearchModel.browserAvailable(environment: ["IMAGE_COLLECTOR_WINDOWLESS_BROWSER": "1"],
-                                             chromeInstalled: { true }, isExecutable: { _ in true }))
-        assert(!SearchModel.browserAvailable(environment: embeddedBrowser, chromeInstalled: { true }, isExecutable: { _ in false }))
-        assert(SearchModel.browserAvailable(environment: [:], chromeInstalled: { true },
-                                            isExecutable: { _ in fatalError("Normal mode must not require the prototype") }))
+        let bundledBrowser = AppIdentity.browserExecutable(in: .main, environment: [:])
+        assert(bundledBrowser.path.hasSuffix("Contents/Frameworks/Browser.app/Contents/MacOS/Electron"))
+        let environment = AppIdentity.engineEnvironment(in: .main, environment: ["IMAGE_COLLECTOR_WINDOWLESS_BROWSER": "0"])
+        assert(environment["IMAGE_COLLECTOR_WINDOWLESS_BROWSER"] == "1")
+        assert(environment["IMAGE_COLLECTOR_BROWSER_EXECUTABLE"] == bundledBrowser.path)
+        let override = AppIdentity.browserExecutable(in: .main, environment: ["IMAGE_COLLECTOR_BROWSER_EXECUTABLE": "/tmp/owned-browser"])
+        assert(override.path == "/tmp/owned-browser")
         let suiteName = "test.imagecollector.destination.\(UUID().uuidString)"
         let preferences = UserDefaults(suiteName: suiteName)!
         defer { preferences.removePersistentDomain(forName: suiteName) }
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
+        assert(!AppIdentity.isExecutableFile(at: directory.path))
+        let runtimeFixture = directory.appendingPathComponent("owned-browser")
+        try Data("#!/bin/sh\nexit 0\n".utf8).write(to: runtimeFixture)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: runtimeFixture.path)
+        assert(!AppIdentity.isExecutableFile(at: runtimeFixture.path))
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: runtimeFixture.path)
+        assert(AppIdentity.isExecutableFile(at: runtimeFixture.path))
         var configuration = SearchConfiguration()
         configuration.query = "first query"
         configuration.parentDirectory = directory.path
@@ -25,14 +31,14 @@ struct DestinationFlowChecks {
         let upgraded = SearchModel(preferences: preferences)
         assert(upgraded.configuration.query.isEmpty && !upgraded.canStart)
         assert(upgraded.configuration.parentDirectory == directory.path)
-        let model = SearchModel(configuration: configuration, preferences: preferences)
+        let model = SearchModel(configuration: configuration, preferences: preferences, browserRuntimeAvailable: { true })
         model.configuration.minimumSize = 700
         let restored = SearchModel(preferences: preferences)
         assert(restored.configuration.parentDirectory == directory.path)
         assert(restored.configuration.minimumSize == 700)
         assert(restored.configuration.query.isEmpty && !restored.canStart)
         assert(model.configuration.query == "first query")
-        if model.chromeInstalled {
+        do {
             model.start()
             assert(model.pendingSearch?.initialDestination == directory.appendingPathComponent("first query").path)
             assert(!model.running && !model.canStart)

@@ -14,7 +14,7 @@ open PixHound.xcodeproj
 open build/PixHound.app
 ```
 
-`/Applications/Google Chrome.app` が必要です。Python は手元に入れる必要はありません。
+ブラウザーも Python もアプリに同梱するため、別途インストールする必要はありません。
 
 ビルドの途中で [scripts/python-runtime.sh](../scripts/python-runtime.sh) が、[python-build-standalone](https://github.com/astral-sh/python-build-standalone) の CPython（版とハッシュは [python-runtime.env](../scripts/python-runtime.env)）と、Pillow 13.0.0・Playwright 1.65.3（[ハッシュ付きの固定](../scripts/python-requirements-arm64.txt)）をアプリの `Contents/Resources/Python` に組み込みます。取得物はハッシュを照合して `.build/python-runtime` に置くので、ネット接続が要るのは初回のビルドだけです。Tk・テスト・pip などは除き、中の実行ファイルとライブラリを1つずつ ad hoc 署名してからアプリ全体を署名します。Xcode は文言ファイルの一部や同梱の Python だけが変わったときにアプリを署名し直さないので、最後のビルド手順「Re-sign changed bundle」が署名を検証し、古ければ Xcode と同じ設定で署名し直します（ad hoc 署名のときだけ。作り直したばかりで未署名のライブラリがあれば、先にそれを署名します）。第三者のライセンスは `Contents/Resources/Licenses` に集め、設定画面の「ライセンスを表示」から開けます。
 
@@ -69,7 +69,7 @@ IMAGE_COLLECTOR_TEST_CHROME_WINDOW=1 build/PixHound.app/Contents/Resources/Pytho
 
 Xcode の UI テストで実アプリの設定、保存先確認、キャンセル、実サイトの DuckDuckGo 検索、画像確認、保存、再起動後の設定保持を操作します。一般検索（Mount Fuji Wikimedia Commons）と人物検索（Albert Einstein）で各1枚保存し、実寸・保存先・元データの SHA256 を検証します。
 
-このテストはネット接続と Chrome を使います。専用のテスト用 Bundle ID でビルドするため、通常のアプリ設定や公開用 Bundle ID を変更しません。テスト用アプリは同梱の Python を使い、Chrome プロファイル・画像・実行記録は `/private/tmp/ImageCollector-public-live-check` に置き、通常のアプリの認証情報や画像をコピーしません。UI テストの記録は Xcode の `.xcresult` に残ります。通常の `scripts/test.sh` では実サイトへ検索しません。
+このテストはネット接続と同梱ブラウザーを使います。専用のテスト用 Bundle ID でビルドするため、通常のアプリ設定や公開用 Bundle ID を変更しません。テスト用アプリは同梱の Python を使い、専用ブラウザーのプロファイル・画像・実行記録は `/private/tmp/ImageCollector-public-live-check` に置き、通常のアプリの認証情報や画像をコピーしません。UI テストの記録は Xcode の `.xcresult` に残ります。通常の `scripts/test.sh` では実サイトへ検索しません。
 
 移植元では DuckDuckGo で一般画像・人物画像を実際に保存できたことを確認しています。配布用 dmg は RELEASING.md の手順で検証します。認証の自動解答や制限回避は実装していません。
 
@@ -93,3 +93,13 @@ Xcode の UI テストで実アプリの設定、保存先確認、キャンセ�
 [MIT License](../LICENSE) です。同梱している移植元のエンジン（`ImageCollector/Resources/Engine/upstream`）も同じ作者のもので、同じライセンスで公開しています。
 
 アプリに同梱している CPython（PSF-2.0。python-build-standalone が組み込んだ OpenSSL などのライブラリを含む）、Pillow（MIT-CMU。画像ライブラリを含む）、Playwright（Apache-2.0。Node.js を含む）、greenlet（MIT・PSF-2.0）は、それぞれのライセンスに従います。全文はアプリの `Contents/Resources/Licenses`（設定画面の「ライセンスを表示」）と dmg に入れています。
+
+## 同梱ブラウザー
+
+`scripts/browser-runtime.sh embed` が、`scripts/browser-runtime.env` の Electron 公式アーカイブを SHA256 で照合し、`Contents/Frameworks/Browser.app` に組み込みます。`scripts/embed-browser.py` が親アプリの Bundle ID から専用の ID を作り、補助プロセスを含む実行ファイル・framework・app を内側から ad hoc 署名します。起動は署名対象の `Resources/app/main.js` で行い、開発用の default_app は同梱しません。ライセンス全文は `Contents/Resources/Licenses/Browser`、版・アーキテクチャ・元アーカイブのハッシュは `BrowserRuntime.json` に記録します。起動時の取得やインストールはありません。
+
+[Electron の手動パッケージング](https://www.electronjs.org/docs/latest/tutorial/application-distribution)に従って実行環境と補助プロセスの識別子を分離します。ad hoc 署名・公証なしという配布方針は維持し、Gatekeeper を含むダウンロード版の確認は RELEASING.md の手順で別途行います。
+
+`IMAGE_COLLECTOR_BROWSER_EXECUTABLE` は開発・テストで実行環境を上書きする場合だけ使います。通常アプリは設定なしで同梱版を使います。ソース単体の旧 Chrome / headless の比較コードは検証用に残しますが、通常アプリの入口では選びません。
+
+`scripts/test-live.sh --prepare-windowless` で専用 ID のアプリを準備すると、Finder から開いても同梱版を使います。`Tests/test_embedded_browser.py` は `IMAGE_COLLECTOR_TEST_APP` にその検証用アプリを指定して実行でき、署名・ライセンス・補助プロセスの ID・実行環境の上書きなしの起動を確認します。通常 ID のアプリでは起動するテストを行わないガードを維持します。

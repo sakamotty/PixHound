@@ -20,12 +20,11 @@ if [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$task_info")" !
 fi
 task_executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$task_info")"
 if [[ -n "$task_runtime" ]]; then
-  [[ -x "$task_runtime" ]] || { printf '%s\n' 'The prototype browser runtime is missing.' >&2; exit 1; }
+  [[ -x "$task_runtime" ]] || { printf '%s\n' 'The embedded browser runtime is missing.' >&2; exit 1; }
   exec /usr/bin/env IMAGE_COLLECTOR_CACHE="$task_cache" IMAGE_COLLECTOR_WINDOWLESS_BROWSER=1 \
     IMAGE_COLLECTOR_BROWSER_EXECUTABLE="$task_runtime" "$task_app/Contents/MacOS/$task_executable"
 fi
-exec /usr/bin/env IMAGE_COLLECTOR_CACHE="$task_cache" IMAGE_COLLECTOR_HIDDEN_BROWSER=1 \
-  "$task_app/Contents/MacOS/$task_executable"
+exec /usr/bin/env IMAGE_COLLECTOR_CACHE="$task_cache" "$task_app/Contents/MacOS/$task_executable"
 LAUNCHER
 } > "$task_launcher"
 chmod +x "$task_launcher"

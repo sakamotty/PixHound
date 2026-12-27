@@ -212,6 +212,7 @@ embed() {
 }
 
 case "${1:-}" in
+  host) locked "$@"; host_python ;;
   fetch) locked "$@"; fetch "${2:?architecture}" ;;
   stage) locked "$@"; stage "${2:?architecture}" ;;
   embed) locked "$@"; embed ;;

@@ -1,4 +1,4 @@
-"""Opt-in embedded browser: native windows are created only for explicit inspection."""
+"""Embedded browser: native windows are created only for explicit inspection."""
 import json
 import os
 from pathlib import Path
@@ -16,6 +16,10 @@ from localization import text
 
 def windowless_profile(profile):
     return Path(profile) / 'windowless'
+
+
+def embedded_executable():
+    return Path(__file__).resolve().parents[2] / 'Frameworks/Browser.app/Contents/MacOS/Electron'
 
 
 def cleanup_windowless_cache(profile):
@@ -102,9 +106,7 @@ class HostControl:
 class WindowlessBrowserSession(HiddenBrowserSession):
     def __init__(self, launch, args, options):
         environment = options.get('env') if options.get('env') is not None else os.environ
-        executable = environment.get('IMAGE_COLLECTOR_BROWSER_EXECUTABLE', '')
-        if not executable:
-            raise RuntimeError(text('browser.windowless_runtime_missing'))
+        executable = environment.get('IMAGE_COLLECTOR_BROWSER_EXECUTABLE') or str(embedded_executable())
         executable = str(Path(executable).expanduser().resolve())
         if not Path(executable).is_file() or not os.access(executable, os.X_OK):
             raise RuntimeError(text('browser.windowless_runtime_missing'))

@@ -45,7 +45,7 @@
 "error.python_missing" = "Python is missing from the app. Reinstall the app from the download.";
 "error.engine_missing" = "The built-in search engine wasn’t found. Rebuild the app.";
 "status.starting" = "Starting the search…";
-"status.authenticate" = "Verify in Chrome, then continue";
+"status.authenticate" = "Verify in the dedicated browser, then continue";
 "status.review" = "Review the image";
 "error.review_unreadable" = "Couldn’t load the image to review. Stopping the search without saving.";
 "result.image" = "Image";
@@ -53,7 +53,7 @@
 "status.next_candidate" = "Checking the next candidate…";
 "status.failed" = "The run ended · Check the log";
 "status.continuing" = "Continuing…";
-"status.stopping" = "Closing Chrome and saving the log…";
+"status.stopping" = "Closing the dedicated browser and saving the log…";
 "destination.panel_message" = "Choose where to save images for this search. A dated folder will be created inside.";
 "destination.panel_prompt" = "Save Here";
 "error.destination_not_created" = "The folder will be created when an image is saved.";
@@ -107,15 +107,16 @@
 "authentication.title" = "Check Chrome";
 "authentication.windowless_title" = "Check the Browser";
 "browser.windowless_title" = "Web Page";
+"review.windowless_authentication_unavailable" = "This verification or access-check page cannot be displayed within the app, so the search was stopped. Try again later.";
 "empty.windowless_browser_help" = "Searches run without a window. A dedicated browser appears when you open a source page or need to complete a verification or access check.";
 "headless.mode.unavailable" = "state unavailable";
 "browser.cache_profile_symlink" = "Cache cleanup was skipped because the profile is a symbolic link.";
 "browser.cache_locked" = "Cache cleanup was skipped because the dedicated browser is still locked.";
 "browser.cache_symlink" = "The cache is a symbolic link and will not be removed.";
 "browser.cache_not_directory" = "The cache is not a directory.";
-"browser.windowless_runtime_missing" = "The prototype browser runtime was not found.";
+"browser.windowless_runtime_missing" = "The embedded browser runtime was not found. Reinstall the app.";
 "browser.dependency_layout" = "Couldn’t apply the browser startup requirements.";
-"runtime.windowless" = "Embedded Browser (Prototype)";
+"runtime.windowless" = "Embedded Browser";
 "review.windowless_authentication_question" = "DuckDuckGo requires verification or an access check.\nComplete the check manually in the displayed browser, then choose Continue After Verifying once the image results are visible. If you navigate elsewhere, use ⌘[ to go back.\nIf you cannot complete the check, choose Stop. Verification is never solved automatically.";
 "action.continue" = "Continue After Verifying";
 "logs.title" = "Log";
@@ -146,7 +147,7 @@
 "general.source_image" = "Matches an image in the source page’s text";
 "general.source_og" = "Matches the source page’s main image";
 "general.source_mismatch" = "Couldn’t confirm the image matches one on the source page";
-"review.authentication_closed" = "The Chrome tab for verifying was closed";
+"review.authentication_closed" = "The verification or access-check page was closed";
 "review.headless_authentication" = "Stopped because authentication or an access check is required while running without a browser window. Run again with a visible Chrome window and complete the check manually.";
 "review.authentication_pending" = "Complete the authentication or access check, make sure the image results show the original query and SafeSearch setting, then choose Continue After Verifying again.";
 "review.source_open_failed" = "Couldn’t open the source page. You can still save or skip this image.";
@@ -174,12 +175,12 @@
 "headless.reason.safesearch_error" = "An error occurred while validating SafeSearch";
 "headless.reason.page_error" = "An error occurred while reading the page";
 "review.authentication_resumed" = "The query and SafeSearch setting were checked after manual verification. Closing the browser window and continuing the search.";
-"review.hidden_authentication_resumed" = "The query and SafeSearch setting were checked after manual verification. Hiding the browser window and continuing the search.";
-"review.hidden_authentication_reappeared" = "Authentication or an access check is required again after hiding the window. Check the visible Chrome window. If you cannot complete the check, choose Stop.";
-"review.hidden_resume_not_ready" = "Couldn’t verify the search page after hiding the window. See Browser resume check in the log for the reason. Check the original query and SafeSearch in the visible Chrome window. If you cannot continue, choose Stop.";
+"review.hidden_authentication_resumed" = "Verification or the access check is complete. Continuing the search after closing the window while keeping the same page.";
+"review.hidden_authentication_reappeared" = "Verification or an access check is required again after closing the window. Complete it in the displayed browser. If you cannot, choose Stop.";
+"review.hidden_resume_not_ready" = "The search page could not be confirmed after closing the window. Check the “Browser resume check” log entry, then confirm the original query and SafeSearch in the displayed browser. If you cannot continue, choose Stop.";
 "browser.visibility_failed" = "Stopped because the dedicated browser could not be shown or hidden.";
 "headless.mode.hidden" = "Hidden window";
-"headless.stage.hidden_resume" = "After hiding the window";
+"headless.stage.hidden_resume" = "After closing the window";
 "review.image_missing" = "There’s no image to review";
 "review.general_instruction" = "If it matches what you searched for, ";
 "authentication.label" = "Verification or access check";
@@ -247,7 +248,7 @@
 "status.undo_review" = "Undone. Choose again";
 "log.undo_trashed" = "Undid the save and moved it to the Trash: %@";
 "review.undo_badge" = "Choosing again";
-"log.force_stopped" = "Stopping didn’t respond, so the engine and its Chrome were force quit. This run’s log may be incomplete.";
+"log.force_stopped" = "Stopping didn’t respond, so the engine and its dedicated browser were force quit. This run’s log may be incomplete.";
 "status.force_stopped" = "Force quit · Saved %ld";
 "replace.reason_superseded" = "Replaced by a same-size or larger image and moved to the Trash";
 /* Review text written by the original engine, shown in this language when it matches the Japanese exactly. */
@@ -349,5 +350,5 @@
 "activity.host_skipped_detail" = "%s timed out for two images in a row. Skipping it for this search and trying other hosts.";
 "activity.elapsed" = "Elapsed: %ds";
 "reason.timeout_host" = "Skipping %s for this search after consecutive image download timeouts";
-"settings.ddg_access_help" = "If access verification is required, complete it manually in the separate Chrome window.";
+"settings.ddg_access_help" = "If verification or an access check is required, complete it manually in the dedicated browser window that appears.";
 "argument.ddg_only" = "Search source (DuckDuckGo only)";

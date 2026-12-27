@@ -16,7 +16,7 @@ final class EngineProcess: @unchecked Sendable {
                onExit: @escaping @MainActor @Sendable (Int32) -> Void) throws {
         process.executableURL = URL(fileURLWithPath: "/bin/bash")
         process.arguments = [script.path] + arguments
-        var environment = ProcessInfo.processInfo.environment
+        var environment = AppIdentity.engineEnvironment(in: .main, environment: ProcessInfo.processInfo.environment)
         environment["PYTHONUNBUFFERED"] = "1"
         environment["PYTHONDONTWRITEBYTECODE"] = "1"
         environment["IMAGE_COLLECTOR_CACHE"] = AppIdentity.cacheURL.path
@@ -71,8 +71,9 @@ final class EngineProcess: @unchecked Sendable {
         kill(process.processIdentifier, SIGINT)
     }
 
-    /// Last resort when the engine does not finish after an interrupt: end the whole process group,
-    /// including a browser it left behind. The launcher may already have exited while the engine it
+    /// Last resort when the engine does not finish after an interrupt: end its process group,
+    /// including the driver. The embedded browser exits when its driver pipe closes (regression tested).
+    /// The launcher may already have exited while the engine it
     /// started still holds the output open, so this does not depend on the launcher still running.
     func forceStop(grace: TimeInterval = 3) {
         guard !hasFinished, process.processIdentifier > 0 else { return }

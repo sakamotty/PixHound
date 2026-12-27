@@ -11,6 +11,7 @@ from pathlib import Path
 import sys
 import time
 from types import ModuleType
+from contextlib import nullcontext
 
 sys.path.insert(0, sys.argv[1])
 import bridge
@@ -88,8 +89,8 @@ image_download.urllib.request.urlopen = open_image
 original_load = bridge.load_engine
 
 
-def load():
-    engine = original_load()
+def load(**options):
+    engine = original_load(**options)
     engine.prepare_image_search = lambda *args, **kwargs: 'fixture-off'
     engine.duckduckgo_image_candidates = lambda *args: iter(items)
     engine.load_source_page = lambda *args, **kwargs: {
@@ -100,5 +101,8 @@ def load():
     return engine
 
 
+# These fixtures replace the external browser/search boundary, not image or duplicate decisions.
+bridge.dedicated_chrome_launch = lambda **options: nullcontext()
+bridge.headless_search.install = lambda *args, **options: None
 bridge.load_engine = load
 raise SystemExit(bridge.main(sys.argv[2:]))

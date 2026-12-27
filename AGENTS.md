@@ -16,6 +16,8 @@ macOS の SwiftUI アプリ。移植元の作業コピーは変更しない。
 - Python はアプリに同梱する（ユーザー指示）。CPython は python-build-standalone、Pillow・Playwright はハッシュ付きで固定し、`scripts/python-runtime.sh` が Xcode のビルド中に組み込み・個別に ad hoc 署名する。取得物・同梱物はリポジトリに入れない。arm64 と x86_64 で dmg を分け、x86_64 は Intel の Mac で確かめるまで配布しない。同梱物のライセンスは `Contents/Resources/Licenses` と dmg に入れる。セキュリティ修正が出たら版とハッシュを更新して再配布する。
 - 通常の起動は同梱 Python だけを使い、利用者の Python 探索や pip による導入はしない。`IMAGE_COLLECTOR_PYTHON` は開発・テスト用の上書き。旧版の `venv` は使わないが削除もしない。
 
+- ユーザー指示により通常起動は同梱 Electron のウィンドウなし方式を使う。Chrome 等の別途インストールは不要。認証・アクセス確認または「掲載元」の操作時だけ同じページを表示し、通常の検索へ戻る際も PID・ページ・セッションを維持する。実行環境は版・SHA256 を固定してビルド時に組み込み、補助プロセスの ID・署名・ライセンスも確認する。
+
 ## 公開版の範囲
 
 - 検索は DuckDuckGo のみ。GUI から検索元の選択を除き、adapter の引数解析も Google・both を拒否する。原本は比較用に保持するが直接起動をアプリの入口にしない。

@@ -28,10 +28,10 @@ The interface uses Japanese or English according to your macOS language settings
 |---|---|
 | Mac | Apple silicon (M-series) |
 | macOS | 14 Sonoma or later |
-| Browser | Google Chrome installed in `/Applications` |
+| Browser | Bundled with the app; no separate installation required |
 | Internet connection | Used for searching, checking source pages, and downloading images |
 
-Python, Pillow, and Playwright are bundled with the app. You do not need to install them separately. An Intel build will not be distributed until it has been tested on an Intel Mac.
+The browser runtime (Electron / Chromium), Python, Pillow, and Playwright are bundled with the app. You do not need to install them separately. An Intel build will not be distributed until it has been tested on an Intel Mac.
 
 ## Download and installation
 
@@ -57,7 +57,7 @@ Subsequent launches work normally.
 
 Select **Person** to search for someone by name, or **Keyword** to search for scenery, animals, products, and other subjects. Enter a search term and click **Find Images**.
 
-DuckDuckGo is the search source. Searching and reading source pages use a dedicated Chrome profile, separate from your everyday browsing. The search field is cleared when you reopen the app, but you can select recent searches using the clock button beside it.
+DuckDuckGo is the search source. Searching and reading source pages use the bundled browser. No window is created until verification is needed or you open Source. Your everyday browser, settings, and credentials are not used. The search field is cleared when you reopen the app, but you can select recent searches using the clock button beside it.
 
 <details>
 <summary>View the search screen</summary>
@@ -82,7 +82,7 @@ Images that meet your settings appear one at a time. **Save** saves the original
 |---|---|---|
 | Save | `y` | Save the displayed image |
 | Skip | `Enter` / `n` | Remember this image URL for the save location and omit it from later searches |
-| Stop | `Esc` | Stop the search and wait for Chrome to close and the run record to be saved |
+| Stop | `Esc` | Stop the search and wait for the dedicated browser to close and the run record to be saved |
 | Undo Decision | `⌘Z` | Revisit the most recent Save or Skip decision while the search is running |
 
 **On the image review screen, `Enter` means Skip.** Undoing a save moves that file to the Trash so you can choose again. Undo is unavailable after the search ends.
@@ -134,13 +134,13 @@ To remove only the records of images you skipped, use **Clear Skip History** in 
 
 ## Troubleshooting
 
-### Chrome is not found
+### The embedded browser is missing
 
-Install Google Chrome in your Mac’s Applications folder. DuckDuckGo is the search source, but Chrome is needed to read search results and source pages.
+Reinstall the app. You do not need to install Chrome or another browser separately.
 
 ### Verification or an access check appears
 
-Complete the check manually in the dedicated Chrome window. Once image search results are visible, click **Continue After Verifying** in PixHound. If you cannot complete the check, choose **Stop**. The app does not solve verification challenges automatically or bypass access restrictions.
+Complete the check manually in the dedicated browser window. Once image search results are visible, click **Continue After Verifying** in PixHound. If you cannot complete the check, choose **Stop**. The app does not solve verification challenges automatically or bypass access restrictions.
 
 ### An image takes a long time to download
 
@@ -168,4 +168,4 @@ The following detailed documents are currently in Japanese:
 
 ## License
 
-[MIT License](LICENSE). The bundled search engine is published under the same license. Full license texts for CPython, Pillow, Playwright, greenlet, and the software they include are available through **Search Settings → Show Licenses** and inside the DMG.
+[MIT License](LICENSE). The bundled search engine is published under the same license. Full license texts for Electron, Chromium, CPython, Pillow, Playwright, greenlet, and the software they include are available through **Search Settings → Show Licenses** and inside the DMG.

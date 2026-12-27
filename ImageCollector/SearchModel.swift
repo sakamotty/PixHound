@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor
 final class SearchModel: ObservableObject {
     private let preferences: UserDefaults
+    private let browserRuntimeAvailable: () -> Bool
     @Published var configuration: SearchConfiguration {
         didSet {
             var settings = configuration
@@ -65,8 +66,10 @@ final class SearchModel: ObservableObject {
     @Published private(set) var lastDecision: ResultItem?
     @Published private(set) var undoRequested = false
 
-    init(configuration initial: SearchConfiguration? = nil, preferences: UserDefaults = .standard) {
+    init(configuration initial: SearchConfiguration? = nil, preferences: UserDefaults = .standard,
+         browserRuntimeAvailable: @escaping () -> Bool = { AppIdentity.browserIsAvailable }) {
         self.preferences = preferences
+        self.browserRuntimeAvailable = browserRuntimeAvailable
         if let initial { configuration = initial }
         else if let data = preferences.data(forKey: "searchConfiguration"),
            var saved = try? JSONDecoder().decode(SearchConfiguration.self, from: data) {
@@ -92,20 +95,7 @@ final class SearchModel: ObservableObject {
     var cacheURL: URL {
         AppIdentity.cacheURL
     }
-    var chromeInstalled: Bool { FileManager.default.fileExists(atPath: "/Applications/Google Chrome.app") }
-    var windowlessBrowserEnabled: Bool { ProcessInfo.processInfo.environment["IMAGE_COLLECTOR_WINDOWLESS_BROWSER"] == "1" }
-    var browserInstalled: Bool {
-        Self.browserAvailable(environment: ProcessInfo.processInfo.environment, chromeInstalled: { chromeInstalled },
-                              isExecutable: { FileManager.default.isExecutableFile(atPath: $0) })
-    }
-    static func browserAvailable(environment: [String: String], chromeInstalled: () -> Bool,
-                                 isExecutable: (String) -> Bool) -> Bool {
-        if environment["IMAGE_COLLECTOR_WINDOWLESS_BROWSER"] == "1" {
-            guard let runtime = environment["IMAGE_COLLECTOR_BROWSER_EXECUTABLE"], !runtime.isEmpty else { return false }
-            return isExecutable(runtime)
-        }
-        return chromeInstalled()
-    }
+    var browserInstalled: Bool { browserRuntimeAvailable() }
     /// The Python the app embeds (see scripts/python-runtime.sh); nil in a build without it.
     var embeddedPython: URL? {
         guard let python = Bundle.main.resourceURL?.appendingPathComponent("Python/bin/python3"),
@@ -131,7 +121,7 @@ final class SearchModel: ObservableObject {
         do {
             _ = try configuration.arguments()
             guard browserInstalled else {
-                throw ModelError.message(L10n.string(windowlessBrowserEnabled ? "browser.windowless_runtime_missing" : "error.chrome_missing"))
+                throw ModelError.message(L10n.string("browser.windowless_runtime_missing"))
             }
             pendingSearch = try SearchSetup(configuration: configuration)
         } catch { errorMessage = error.localizedDescription }

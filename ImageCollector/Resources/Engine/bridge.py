@@ -901,7 +901,7 @@ class Bridge:
                     authentication_session = page.context
                     self._switch_authentication(authentication_session, False, page)
                 else:
-                    message = text("review.headless_authentication")
+                    message = text("review.windowless_authentication_unavailable" if self.windowless_browser else "review.headless_authentication")
                     self.emit("error", message=message)
                     raise self.engine.StopRun(message)
             if page is None or page.is_closed():
@@ -1027,8 +1027,9 @@ def main(argv=None):
     options, arguments = parser.parse_known_args(argv)
     if options.related_pages != -1 and options.related_pages < 1:
         parser.error(text("error.related_pages_invalid"))
-    # Prototype opt-in. Normal launches retain their existing visible-browser behavior.
-    windowless = os.environ.get("IMAGE_COLLECTOR_WINDOWLESS_BROWSER") == "1"
+    # Bundled app entry points use their own browser; source-only legacy checks remain available.
+    from windowless_browser import embedded_executable
+    windowless = os.environ.get("IMAGE_COLLECTOR_WINDOWLESS_BROWSER") == "1" or embedded_executable().is_file()
     hidden = windowless or os.environ.get("IMAGE_COLLECTOR_HIDDEN_BROWSER") == "1"
     headless = not hidden and os.environ.get("IMAGE_COLLECTOR_HEADLESS") == "1"
     engine = load_engine(windowless=True) if windowless else load_engine()

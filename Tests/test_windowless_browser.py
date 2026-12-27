@@ -4,6 +4,7 @@ import io
 import os
 import re
 import shlex
+import shutil
 from pathlib import Path
 import socket
 import subprocess
@@ -21,6 +22,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class WindowlessBoundaryTests(unittest.TestCase):
+    def test_unmanaged_authentication_uses_embedded_browser_guidance(self):
+        engine = bridge.load_engine(windowless=True)
+        events = []
+        adapter = bridge.Bridge(engine, windowless_browser=True,
+                                emit=lambda event, **values: events.append((event, values))).install()
+        with self.assertRaises(engine.StopRun):
+            adapter.ask('Owned verification fixture', authentication=True)
+        self.assertEqual(events[-1], ('error', {'message': bridge.text('review.windowless_authentication_unavailable')}))
+
     def test_failed_initialization_and_failed_close_still_request_host_quit(self):
         context = MagicMock()
         context.close.side_effect = RuntimeError('owned close failure')
@@ -202,7 +212,7 @@ class WindowlessBoundaryTests(unittest.TestCase):
                 env={**os.environ, 'PATH': str(bin_dir) + ':' + os.environ['PATH'],
                      'IMAGE_COLLECTOR_BROWSER_RUNTIME_WORK': str(cache)}, capture_output=True, timeout=5)
             self.assertNotEqual(result.returncode, 0)
-            self.assertEqual(list(cache.iterdir()), [])
+            self.assertEqual([path.name for path in cache.iterdir() if path.name != '.lock'], [])
 
 
 @unittest.skipUnless(sys.platform == 'darwin' and os.environ.get('IMAGE_COLLECTOR_TEST_WINDOWLESS') == '1',
@@ -225,13 +235,23 @@ class WindowlessBrowserTests(fixtures.HiddenBrowserTests):
           case 'fixture_close': window.close(); result = status(); break;
           case 'status':""", 1)
             (folder / 'host.js').write_text(host)
+            runtime = Path(os.environ['IMAGE_COLLECTOR_BROWSER_EXECUTABLE'])
+            runtime_bundle = runtime.parents[2]
+            if (runtime_bundle / 'Contents/Resources/app/package.json').is_file():
+                copied = folder / 'Browser.app'
+                shutil.copytree(runtime_bundle, copied, symlinks=True)
+                (copied / 'Contents/Resources/app/main.js').write_text(host)
+                subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', '--timestamp=none',
+                                '--preserve-metadata=entitlements', str(copied)], check=True, capture_output=True)
+                runtime = copied / 'Contents/MacOS/Electron'
             launcher = folder / 'launch.sh'
             launcher.write_text('#!/bin/bash\nunset ELECTRON_RUN_AS_NODE NODE_OPTIONS\nexec "$IMAGE_COLLECTOR_BROWSER_EXECUTABLE" ' +
                                 shlex.quote(str(folder / 'host.js')) + ' "$@"\n')
             launcher.chmod(0o700)
             original = launch
             def launch(*args, **options):
-                return original(*args, **{**options, 'executable_path': str(launcher)})
+                environment = {**options.get('env', {}), 'IMAGE_COLLECTOR_BROWSER_EXECUTABLE': str(runtime)}
+                return original(*args, **{**options, 'executable_path': str(launcher), 'env': environment})
         return WindowlessBrowserSession(launch, (self.profile,), dict(channel='chrome',
             chromium_sandbox=True, locale='ja-JP', viewport={'width': 1440, 'height': 900}, args=['--mute-audio']))
 

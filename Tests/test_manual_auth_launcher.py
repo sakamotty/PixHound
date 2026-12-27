@@ -17,7 +17,7 @@ class ManualAuthLauncherTests(unittest.TestCase):
         self.app = self.root / 'Fixture App.app'
         executable = self.app / 'Contents/MacOS/Fixture Runner'
         executable.parent.mkdir(parents=True)
-        executable.write_text('#!/bin/bash\nset -euo pipefail\nprintf "%s\\n" "$IMAGE_COLLECTOR_CACHE" "$IMAGE_COLLECTOR_HIDDEN_BROWSER"\n')
+        executable.write_text('#!/bin/bash\nset -euo pipefail\nprintf "%s\\n" "$IMAGE_COLLECTOR_CACHE"\n')
         executable.chmod(0o755)
         self.info = {'CFBundleIdentifier': 'test.imagecollector.public.manual-auth',
                      'CFBundleExecutable': executable.name,
@@ -30,9 +30,9 @@ class ManualAuthLauncherTests(unittest.TestCase):
     def write_info(self):
         (self.app / 'Contents/Info.plist').write_bytes(plistlib.dumps(self.info))
 
-    def test_launcher_passes_hidden_mode_and_temporary_cache_with_spaces(self):
+    def test_launcher_passes_temporary_cache_with_spaces_using_app_defaults(self):
         result = subprocess.run([str(self.launcher)], capture_output=True, text=True, check=True)
-        self.assertEqual(result.stdout.splitlines(), [self.info['ImageCollectorCacheDirectory'], '1'])
+        self.assertEqual(result.stdout.splitlines(), [self.info['ImageCollectorCacheDirectory']])
 
     def test_stale_launcher_refuses_replaced_identity_or_cache(self):
         for key, replacement in [('CFBundleIdentifier', 'test.imagecollector.public.live'),

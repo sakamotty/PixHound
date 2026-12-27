@@ -5,6 +5,7 @@ task_cache="/private/tmp/ImageCollector-public-live-check/cache"
 task_bundle="test.imagecollector.public.live"
 task_action="test"
 task_browser_runtime=""
+task_windowless=0
 task_launcher_name="launch-manual-auth.sh"
 task_seed_json='{"count": 1, "maximumCandidates": 12, "pageImages": 0, "siblingPages": 0, "openPreview": false}'
 # Prepare an isolated app for a human-operated real-site authentication check, without XCTest automation.
@@ -21,14 +22,14 @@ if [[ "${1:-}" == "--prepare-windowless" ]]; then
   task_action="build-for-testing"
   task_cache="/private/tmp/ImageCollector-public-windowless-check/cache"
   task_seed_json='{"count": 1, "maximumCandidates": 12, "pageImages": 0, "siblingPages": 0, "openPreview": false, "parentDirectory": "/private/tmp/ImageCollector-public-windowless-check/images"}'
-  task_browser_runtime="$(/bin/bash "$task_root/scripts/browser-runtime.sh")"
+  task_windowless=1
   task_launcher_name="launch-windowless.sh"
 fi
 task_default_derived="${TMPDIR:-/tmp}/ImageCollector-Public-LiveUIBuild"
 if [[ "$task_action" == "build-for-testing" ]]; then
   task_default_derived="${TMPDIR:-/tmp}/ImageCollector-Public-ManualAuthBuild"
 fi
-if [[ -n "$task_browser_runtime" ]]; then
+if [[ "$task_windowless" == 1 ]]; then
   task_default_derived="${TMPDIR:-/tmp}/ImageCollector-Public-WindowlessBuild"
 fi
 task_derived="${IMAGE_COLLECTOR_UI_DERIVED_DATA:-$task_default_derived}"
@@ -46,9 +47,12 @@ xcodebuild -project "$task_root/PixHound.xcodeproj" -scheme ImageCollectorUITest
   "$@" -configuration Debug APP_BUNDLE_IDENTIFIER="$task_bundle" 'APP_DISPLAY_NAME=Image Collector Test' \
   APP_CACHE_DIRECTORY="$task_cache" "$task_action"
 if [[ "$task_action" == "build-for-testing" ]]; then
-  # Run this launcher to opt into the current prototype; a Finder launch stays in visible mode.
+  # The launcher checks identity/cache; Finder also uses the embedded browser by default.
   task_app="$task_derived/Build/Products/Debug/Image Collector Test.app"
+  if [[ "$task_windowless" == 1 ]]; then
+    task_browser_runtime="$task_app/Contents/Frameworks/Browser.app/Contents/MacOS/Electron"
+  fi
   task_launcher="$task_derived/$task_launcher_name"
   /bin/bash "$task_root/scripts/write-manual-auth-launcher.sh" "$task_launcher" "$task_app" "$task_bundle" "$task_cache" "$task_browser_runtime"
-  printf 'Launch the isolated browser prototype: %q\n' "$task_launcher"
+  printf 'Launch the isolated browser check: %q\n' "$task_launcher"
 fi

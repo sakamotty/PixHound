@@ -1,8 +1,8 @@
 # リリースの作り方
 
-dmg はリポジトリに入れず、GitHub Releases に添付します（Git の履歴にバイナリをためないため）。アプリには Python を同梱しているので、dmg はアーキテクチャごとに作ります（`PixHound-arm64.dmg`、`PixHound-x86_64.dmg`）。x86_64 版は Intel の Mac で手順4まで確かめられたときだけ添付します。
+dmg はリポジトリに入れず、GitHub Releases に添付します（Git の履歴にバイナリをためないため）。アプリには Python とブラウザーを同梱しているので、dmg はアーキテクチャごとに作ります（`PixHound-arm64.dmg`、`PixHound-x86_64.dmg`）。x86_64 版は Intel の Mac で手順4まで確かめられたときだけ添付します。
 
-1. バージョンを上げる：`PixHound.xcodeproj` の `MARKETING_VERSION`（表示するバージョン。例 1.0.0）と `CURRENT_PROJECT_VERSION`（ビルド番号）を変えてコミットします。同梱の Python・Pillow・Playwright にセキュリティ修正が出ていれば、`scripts/python-runtime.env` と `scripts/python-requirements-*.txt` の版とハッシュも更新します
+1. バージョンを上げる：`PixHound.xcodeproj` の `MARKETING_VERSION`（表示するバージョン。例 1.0.0）と `CURRENT_PROJECT_VERSION`（ビルド番号）を変えてコミットします。同梱の Electron・Python・Pillow・Playwright にセキュリティ修正が出ていれば、`scripts/browser-runtime.env`・`scripts/python-runtime.env` と `scripts/python-requirements-*.txt` の版とハッシュも更新します
 2. ビルドしてテストします。テストはビルドしたアプリの中の Python を使います
 
    ```bash
@@ -51,7 +51,7 @@ hdiutil convert "$STAGE/rw.dmg" -format UDZO -imagekey zlib-level=9 -ov -o "dist
 
 `osascript` が Finder の操作の許可を求めたら許可してください。`dist/` は `.gitignore` で除外しています。
 
-4. 利用者と同じ状態で確かめます。手元でビルドしたアプリにはダウンロードの印（隔離属性）が付いていないため、そのままでは「このまま開く」の警告や、同梱の Python・Node が止められないかを確かめられません
+4. 利用者と同じ状態で確かめます。手元でビルドしたアプリにはダウンロードの印（隔離属性）が付いていないため、そのままでは「このまま開く」の警告や、同梱の Python・Node・ブラウザーと補助プロセスが止められないかを確かめられません
 
    1. 下書きのリリースを作り、dmg を添付します
 

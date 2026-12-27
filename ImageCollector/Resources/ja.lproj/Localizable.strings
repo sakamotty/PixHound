@@ -45,7 +45,7 @@
 "error.python_missing" = "アプリに Python が入っていません。配布されているアプリを入れ直してください。";
 "error.engine_missing" = "同梱の検索エンジンが見つかりません。アプリをビルドし直してください。";
 "status.starting" = "検索を開始しています…";
-"status.authenticate" = "Chrome で認証後、続行してください";
+"status.authenticate" = "専用ブラウザーで認証後、続行してください";
 "status.review" = "画像を確認してください";
 "error.review_unreadable" = "確認画像を読み込めませんでした。保存せずに検索を終了します。";
 "result.image" = "画像";
@@ -53,7 +53,7 @@
 "status.next_candidate" = "次の候補を確認しています…";
 "status.failed" = "処理が終了しました · 記録を確認してください";
 "status.continuing" = "処理を続けています…";
-"status.stopping" = "Chrome を閉じて実行記録を保存しています…";
+"status.stopping" = "専用ブラウザーを閉じて実行記録を保存しています…";
 "destination.panel_message" = "この検索対象の保存先を選択します。中に日付フォルダーを作成します。";
 "destination.panel_prompt" = "保存先にする";
 "error.destination_not_created" = "保存先は画像を保存したときに作成されます。";
@@ -107,15 +107,16 @@
 "authentication.title" = "Chrome で確認してください";
 "authentication.windowless_title" = "ブラウザーで確認してください";
 "browser.windowless_title" = "Webページ";
+"review.windowless_authentication_unavailable" = "このページの認証・アクセス確認をアプリ内で表示できないため停止しました。時間をおいて再度お試しください。";
 "empty.windowless_browser_help" = "検索は画面を出さずに行い、掲載元や認証・アクセス確認が必要なときに専用ブラウザーを表示します。";
 "headless.mode.unavailable" = "状態を取得できません";
 "browser.cache_profile_symlink" = "プロファイルがシンボリックリンクのため削除を省略しました";
 "browser.cache_locked" = "専用ブラウザーの使用中ロックが残っているため削除を省略しました";
 "browser.cache_symlink" = "キャッシュがシンボリックリンクのため削除しません";
 "browser.cache_not_directory" = "キャッシュがフォルダーではありません";
-"browser.windowless_runtime_missing" = "試作用のブラウザー実行環境が見つかりません。";
+"browser.windowless_runtime_missing" = "同梱のブラウザー実行環境が見つかりません。アプリを入れ直してください。";
 "browser.dependency_layout" = "ブラウザーの起動条件を適用できませんでした。";
-"runtime.windowless" = "組み込みブラウザー（試作）";
+"runtime.windowless" = "同梱ブラウザー";
 "review.windowless_authentication_question" = "DuckDuckGoの認証・アクセス確認画面を検出しました。\n表示したブラウザーで手動確認を完了し、画像検索結果が表示されてから「認証後に続行」を選んでください。別ページへ移動した場合は ⌘[ で戻れます。\n解除できない場合は「終了」を選んでください。自動で認証を解く処理はありません。";
 "action.continue" = "認証後に続行";
 "logs.title" = "実行記録";
@@ -146,7 +147,7 @@
 "general.source_image" = "掲載ページの本文画像に対応";
 "general.source_og" = "掲載ページの代表画像に対応";
 "general.source_mismatch" = "掲載ページの本文・代表画像と候補画像の対応を確認できません";
-"review.authentication_closed" = "認証するChromeのタブが閉じられました";
+"review.authentication_closed" = "認証・アクセス確認のページが閉じられました";
 "review.source_open_failed" = "掲載元を表示できませんでした。この画像の保存・除外は引き続き選べます。";
 "review.headless_authentication" = "画面なし実行中に認証・アクセス確認が必要になったため停止しました。Chrome のウィンドウを表示するモードで再実行し、手動で確認してください。";
 "review.authentication_pending" = "認証・アクセス確認を完了し、元の検索語とセーフサーチの画像検索結果が表示されていることを確認してから、もう一度「認証後に続行」を選んでください。";
@@ -174,12 +175,12 @@
 "headless.reason.safesearch_error" = "セーフサーチの検証処理でエラーが発生しました";
 "headless.reason.page_error" = "ページの読み取りでエラーが発生しました";
 "review.authentication_resumed" = "手動確認後の検索語とセーフサーチを確認しました。ブラウザーのウィンドウを閉じて検索を続けます。";
-"review.hidden_authentication_resumed" = "手動確認後の検索語とセーフサーチを確認しました。ブラウザーのウィンドウを隠して検索を続けます。";
-"review.hidden_authentication_reappeared" = "ウィンドウを隠した後、認証・アクセス確認が再び必要になりました。表示した Chrome で確認してください。解除できない場合は「終了」を選んでください。";
-"review.hidden_resume_not_ready" = "ウィンドウを隠した後の検索画面を確認できませんでした。ログの「ブラウザー再開確認」で理由を確認できます。表示した Chrome で元の検索語とセーフサーチを確かめ、続けられない場合は「終了」を選んでください。";
+"review.hidden_authentication_resumed" = "認証・アクセス確認が完了しました。同じページを保ったままウィンドウを閉じて検索を続けます。";
+"review.hidden_authentication_reappeared" = "ウィンドウを閉じた後、認証・アクセス確認が再び必要になりました。表示したブラウザーで確認してください。解除できない場合は「終了」を選んでください。";
+"review.hidden_resume_not_ready" = "ウィンドウを閉じた後の検索画面を確認できませんでした。ログの「ブラウザー再開確認」で理由を確認できます。表示したブラウザーで元の検索語とセーフサーチを確かめ、続けられない場合は「終了」を選んでください。";
 "browser.visibility_failed" = "専用ブラウザーの表示・非表示を切り替えられなかったため停止しました。";
 "headless.mode.hidden" = "ウィンドウ非表示";
-"headless.stage.hidden_resume" = "ウィンドウを隠した後";
+"headless.stage.hidden_resume" = "ウィンドウを閉じた後";
 "review.image_missing" = "確認する画像がありません";
 "review.general_instruction" = "検索した内容と一致し、";
 "review.general_evidence" = "掲載画像の対応";
@@ -252,7 +253,7 @@
 "status.undo_review" = "取り消した候補です。もう一度選んでください";
 "log.undo_trashed" = "保存を取り消し、ゴミ箱へ移しました：%@";
 "review.undo_badge" = "選び直し";
-"log.force_stopped" = "終了処理が応答しないため、エンジンと専用 Chrome を強制終了しました。今回の実行記録は途中までの場合があります。";
+"log.force_stopped" = "終了処理が応答しないため、エンジンと専用ブラウザーを強制終了しました。今回の実行記録は途中までの場合があります。";
 "status.force_stopped" = "強制終了しました · 保存 %ld枚";
 "replace.reason_superseded" = "同じか大きい画像に置き換えてゴミ箱へ移動";
 /* Review text written by the original engine. The Japanese values must match it exactly; other languages show their own text. */
@@ -354,5 +355,5 @@
 "activity.host_skipped_detail" = "%s は2枚続けてタイムアウトしました。今回の検索ではスキップし、ほかの配信先を探します。";
 "activity.elapsed" = "経過 %d秒";
 "reason.timeout_host" = "画像取得が続けてタイムアウトしたため、今回の検索では %s をスキップします";
-"settings.ddg_access_help" = "認証・アクセス確認が必要な場合は、専用 Chrome で手動確認してください。";
+"settings.ddg_access_help" = "認証・アクセス確認が必要な場合は、表示される専用ブラウザーで手動確認してください。";
 "argument.ddg_only" = "検索元（DuckDuckGo のみ）";
