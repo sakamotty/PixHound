@@ -50,7 +50,8 @@ SOURCE = (r"(Google|DuckDuckGo)", keep)
 ENGINE_ID = (r"(google|duckduckgo)", keep)
 PHASE = (r"([^\n]*)", phase)
 LIST = (r"([^\n]*)", listing)
-CACHE = (r"(Default/(?:Cache|Code Cache))", keep)
+# The embedded browser keeps its caches directly in its profile; Chrome keeps them under Default.
+CACHE = (r"((?:Default/)?(?:Cache|Code Cache))", keep)
 
 PHASES = {"chrome": (), "search": (SOURCE,), "review": ()}
 # Messages the engine prints, each as one print call.

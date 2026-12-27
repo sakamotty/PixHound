@@ -105,6 +105,12 @@ class LogTextTests(unittest.TestCase):
                              "Cleared Chrome’s cache: Default/Cache, Default/Code Cache")
             self.assertEqual(log_text.translate(ja("log.engine.cache_failed", "Default/Code Cache", ja("log.reason.cache_link"))),
                              "Couldn’t clear the cache: Default/Code Cache: The cache is a symbolic link, so it isn’t removed")
+            # The embedded browser's cache names, with this app's own reasons already in the app's language.
+            for name in ("Cache", "Code Cache"):
+                reason = localization.STRINGS["browser.cache_symlink"]
+                self.assertEqual(log_text.translate(ja("log.engine.cache_failed", name, reason)),
+                                 f"Couldn’t clear the cache: {name}: {reason}")
+            self.assertIsNone(log_text.translate(ja("log.engine.cache_failed", "Other/Cache", "x")))
             self.assertEqual(log_text.translate(ja("log.engine.cache_skipped", ja("log.reason.cache_locked"))),
                              "Cache not cleared: Skipped because lock files remain for the dedicated Chrome")
             self.assertEqual(log_text.translate(ja("log.engine.source_error", "google", "接続できません")),

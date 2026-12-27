@@ -40,7 +40,6 @@
 "action.stop_search" = "検索を終了";
 "action.open_destination" = "保存先を開く";
 "status.ready" = "検索の準備ができています";
-"error.chrome_missing" = "Google Chrome が見つかりません。Applications フォルダーにインストールしてください。";
 "error.python_missing" = "アプリに Python が入っていません。配布されているアプリを入れ直してください。";
 "error.engine_missing" = "同梱の検索エンジンが見つかりません。アプリをビルドし直してください。";
 "status.starting" = "検索を開始しています…";
@@ -66,7 +65,6 @@
 "action.find_images" = "画像を探す";
 "shortcut.search" = "⌘R";
 "engine.duckduckgo" = "DuckDuckGo";
-"runtime.chrome" = "Google Chrome";
 "runtime.python" = "Python";
 "runtime.python_embedded" = "アプリに同梱（%@）";
 "runtime.python_missing" = "アプリに Python が入っていません。配布されているアプリを入れ直してください。";
@@ -95,7 +93,6 @@
 "feature.original" = "元のサイズで保存";
 "feature.duplicates" = "重複をチェック";
 "feature.selection" = "一枚ずつ選べる";
-"empty.browser_help" = "検索と掲載ページの確認には、専用の Google Chrome を使用します。";
 "review.title" = "画像の確認";
 "review.display" = "表示";
 "review.original" = "元画像";
@@ -103,7 +100,6 @@
 "review.source" = "掲載元";
 "action.exclude" = "除外";
 "action.save" = "保存";
-"authentication.title" = "Chrome で確認してください";
 "authentication.windowless_title" = "ブラウザーで確認してください";
 "browser.windowless_title" = "Webページ";
 "review.windowless_authentication_unavailable" = "このページの認証・アクセス確認をアプリ内で表示できないため停止しました。時間をおいて再度お試しください。";

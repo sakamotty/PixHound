@@ -40,7 +40,6 @@
 "action.stop_search" = "Stop Search";
 "action.open_destination" = "Open Save Location";
 "status.ready" = "Ready to search";
-"error.chrome_missing" = "Google Chrome wasn’t found. Install it in the Applications folder.";
 "error.python_missing" = "Python is missing from the app. Reinstall the app from the download.";
 "error.engine_missing" = "The built-in search engine wasn’t found. Rebuild the app.";
 "status.starting" = "Starting the search…";
@@ -66,7 +65,6 @@
 "action.find_images" = "Find Images";
 "shortcut.search" = "⌘R";
 "engine.duckduckgo" = "DuckDuckGo";
-"runtime.chrome" = "Google Chrome";
 "runtime.python" = "Python";
 "runtime.python_embedded" = "Built into the app (%@)";
 "runtime.python_missing" = "Python is missing from the app. Reinstall the app from the download.";
@@ -95,7 +93,6 @@
 "feature.original" = "Saves the original size";
 "feature.duplicates" = "Checks for duplicates";
 "feature.selection" = "Choose one at a time";
-"empty.browser_help" = "A separate Google Chrome is used to search and to check the source pages.";
 "review.title" = "Review Image";
 "review.display" = "View";
 "review.original" = "Original";
@@ -103,7 +100,6 @@
 "review.source" = "Source";
 "action.exclude" = "Skip";
 "action.save" = "Save";
-"authentication.title" = "Check Chrome";
 "authentication.windowless_title" = "Check the Browser";
 "browser.windowless_title" = "Web Page";
 "review.windowless_authentication_unavailable" = "This verification or access-check page cannot be displayed within the app, so the search was stopped. Try again later.";
