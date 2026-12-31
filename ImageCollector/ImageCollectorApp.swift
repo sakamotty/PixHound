@@ -25,6 +25,11 @@ struct ImageCollectorApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button(L10n.format("menu.about", AppIdentity.displayName)) { showAboutPanel() }
+                Button(L10n.string("menu.sponsor")) {
+                    if let url = URL(string: "https://github.com/sponsors/sakamotty") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
             }
             CommandGroup(replacing: .newItem) {}
             CommandGroup(replacing: .appSettings) {

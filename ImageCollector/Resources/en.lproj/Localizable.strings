@@ -36,6 +36,7 @@
 "menu.settings" = "Settings…";
 "menu.search" = "Search";
 "menu.about" = "About %@";
+"menu.sponsor" = "❤️ Support Development";
 "action.start" = "Start Search";
 "action.stop_search" = "Stop Search";
 "action.open_destination" = "Open Save Location";

@@ -36,6 +36,7 @@
 "menu.settings" = "設定…";
 "menu.search" = "検索";
 "menu.about" = "%@について";
+"menu.sponsor" = "❤️ 開発を応援する";
 "action.start" = "検索を開始";
 "action.stop_search" = "検索を終了";
 "action.open_destination" = "保存先を開く";

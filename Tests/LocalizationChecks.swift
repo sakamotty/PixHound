@@ -22,6 +22,7 @@ struct LocalizationChecks {
                                             to: resources.appendingPathComponent("Localizable.strings"))
             let bundle = Bundle(url: url)!
             assert(AppIdentity.displayName(in: bundle) == name)
+            assert(L10n.string("menu.sponsor", bundle: bundle) == "❤️ 開発を応援する")
             assert(L10n.string("action.save", bundle: bundle) == "保存")
             assert(L10n.string("mode.person", bundle: bundle) == "人物")
             assert(L10n.format("status.completed", bundle: bundle, 3, 7) == "完了 · 保存 3枚・除外 7件")
@@ -42,6 +43,7 @@ struct LocalizationChecks {
         try FileManager.default.copyItem(at: URL(fileURLWithPath: CommandLine.arguments[2]),
                                         to: resources.appendingPathComponent("Localizable.strings"))
         let english = Bundle(url: url)!
+        assert(L10n.string("menu.sponsor", bundle: english) == "❤️ Support Development")
         assert(L10n.string("action.save", bundle: english) == "Save")
         assert(L10n.format("status.completed", bundle: english, 3, 7) == "Done · Saved 3 · Skipped 7")
         print("Bundle branding, localization, formatting and stable cache checks passed")
