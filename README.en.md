@@ -6,7 +6,7 @@
 
 Search by a person’s name or general keywords, inspect each original image, and choose **Save** or **Skip**. PixHound checks for duplicates among your saved images and lets you compare similar images side by side.
 
-[**Download the DMG for Apple silicon**](https://github.com/sakamotty/PixHound/releases/latest/download/PixHound-arm64.dmg) · [Releases](https://github.com/sakamotty/PixHound/releases) · [Usage](#usage)
+[**Download the DMG for Apple silicon**](https://github.com/sakamotty/PixHound/releases/latest/download/PixHound-arm64.dmg) · [Releases](https://github.com/sakamotty/PixHound/releases) · [Usage](#usage) · [❤️ Support development](https://github.com/sponsors/sakamotty)
 
 <img src="docs/screenshots/en/review.png" alt="PixHound showing an original image with Save and Skip controls" width="960">
 

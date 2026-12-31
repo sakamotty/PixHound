@@ -6,7 +6,7 @@
 
 人物名や一般キーワードで検索し、元画像を見て「保存」「除外」を選べます。保存済みの画像との重複チェックや、似た画像を並べて比べる機能も備えています。
 
-[**Appleシリコン用dmgをダウンロード**](https://github.com/sakamotty/PixHound/releases/latest/download/PixHound-arm64.dmg) · [リリース一覧](https://github.com/sakamotty/PixHound/releases) · [使い方](#使い方)
+[**Appleシリコン用dmgをダウンロード**](https://github.com/sakamotty/PixHound/releases/latest/download/PixHound-arm64.dmg) · [リリース一覧](https://github.com/sakamotty/PixHound/releases) · [使い方](#使い方) · [❤️ 開発を支援する](https://github.com/sponsors/sakamotty)
 
 <img src="docs/screenshots/review.png" alt="元画像を大きく表示し、保存・除外を選ぶPixHoundの画面" width="960">
 
