@@ -48,6 +48,7 @@ PixHound is distributed with an ad hoc signature and is not notarized by Apple. 
 1. Dismiss the warning.
 2. Open **System Settings → Privacy & Security**.
 3. Click **Open Anyway** next to the warning about PixHound, then choose **Open** in the confirmation dialog.
+4. If macOS asks for a password, enter your Mac login password.
 
 Subsequent launches work normally.
 
